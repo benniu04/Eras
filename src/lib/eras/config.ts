@@ -1,0 +1,16 @@
+export const ERA_CONFIG = {
+  /** Cosine similarity below which a week counts as "different" from the current era. */
+  splitThreshold: 0.35,
+  /** How many different weeks in a row it takes to start a new era. */
+  confirmWeeks: 2,
+  /** Eras shorter than this (in active weeks) merge into their most similar neighbor. */
+  minEraWeeks: 3,
+  /** Each week the era's centroid decays by this factor, so eras can drift slowly. */
+  centroidDecay: 0.85,
+  /** A single album above this share of an era's plays makes it a "one album" era. */
+  oneAlbumShare: 0.35,
+  /** Artists first heard within this many days of the start of all history aren't "discoveries". */
+  discoveryGraceDays: 28,
+};
+
+export type EraConfig = typeof ERA_CONFIG;
