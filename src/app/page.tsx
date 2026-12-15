@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { Suspense, type CSSProperties } from "react";
 import { Shell, SignIn, SiteHeader } from "@/components/Chrome";
 import { EraChapter, EraTransition } from "@/components/EraChapter";
 import { EraStrip } from "@/components/EraStrip";
@@ -30,8 +30,10 @@ async function Story() {
   if (story.eras.length === 0) {
     return (
       <Shell>
-        <h1 className="era-title text-[clamp(3rem,9vw,7rem)]">No eras yet</h1>
-        <p className="text-soft mt-6 max-w-[48ch] text-xl">
+        <h1 className="display text-accent text-[clamp(3.5rem,11vw,9rem)]" style={{ "--w": 150 } as CSSProperties}>
+          No eras yet
+        </h1>
+        <p className="mt-8 max-w-[44ch] text-xl">
           {story.totalPlays
             ? `${story.totalPlays} plays saved so far. Your first era appears after the next nightly rebuild, or run pnpm eras:rebuild.`
             : "No plays saved yet. Play something on Spotify; it's collected every 20 minutes."}
@@ -45,13 +47,22 @@ async function Story() {
   return (
     <PlayerProvider>
       <ThemeScroller initial={story.eras[0].theme ?? DEFAULT_THEME}>
-        <header data-theme={JSON.stringify(story.eras[0].theme)} className="mx-auto max-w-6xl px-6 pt-10 sm:px-10">
+        <header data-theme={JSON.stringify(story.eras[0].theme)} className="mx-auto max-w-7xl px-6 pt-8 sm:px-10">
           <SiteHeader current="/" />
-          <p className="mt-16 max-w-[30ch] text-[clamp(1.5rem,3vw,2.25rem)] leading-tight">
+          <h1
+            className="display mt-20 max-w-[30ch] text-[clamp(2rem,4.6vw,3.75rem)] font-bold"
+            style={{ "--w": 112 } as CSSProperties}
+          >
             <span className="tabular">{story.totalPlays.toLocaleString("en-US")}</span> plays
-            {since ? ` since ${since}` : ""}, in {n} {n === 1 ? "era" : "eras"}.
-          </p>
-          <div className="mt-8">
+            {since ? (
+              <>
+                {" "}
+                since <span className="whitespace-nowrap">{since}</span>
+              </>
+            ) : null}
+            , in {n} {n === 1 ? "era" : "eras"}.
+          </h1>
+          <div className="mt-10">
             <EraStrip eras={story.eras} />
           </div>
         </header>

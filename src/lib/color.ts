@@ -2,13 +2,14 @@ import type { Palette } from "@/db/schema";
 
 /** The four colors an era chapter is painted with. */
 export type Theme = {
-  bg: string; // page background, always dark
+  bg: string; // page background: deep, but saturated in the cover's hue
   ink: string; // body text, contrast ≥ 10:1 on bg
   soft: string; // secondary text, contrast ≥ 4.5:1 on bg
-  accent: string; // chart bars and focus rings, contrast ≥ 3:1 on bg
+  accent: string; // era titles, chart bars, focus rings: the cover's loudest color, contrast ≥ 4.5:1 on bg
 };
 
-export const DEFAULT_THEME: Theme = { bg: "#1b2230", ink: "#eef1f6", soft: "#a3adbd", accent: "#8db0f0" };
+/** Midnight plum and marigold: used before there are any eras, and for covers with no palette. */
+export const DEFAULT_THEME: Theme = { bg: "#1e0f3a", ink: "#f6f1ff", soft: "#b7a9d6", accent: "#ffc53d" };
 
 type RGB = [number, number, number];
 
@@ -46,35 +47,86 @@ export function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+type HSL = [number, number, number]; // hue 0–360, saturation and lightness 0–1
+
+function toHsl(hex: string): HSL {
+  const [r, g, b] = (parseHex(hex) ?? [0, 0, 0]).map((c) => c / 255);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  if (max === min) return [0, 0, l];
+  const d = max - min;
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  const h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, s, l];
+}
+
+function fromHsl([h, s, l]: HSL): string {
+  const k = (n: number) => (n + h / 30) % 12;
+  const a = s * Math.min(l, 1 - l);
+  const f = (n: number) => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
+  return toHex([f(0) * 255, f(8) * 255, f(4) * 255]);
+}
+
 /** Blends `color` toward `toward` in small steps until it reaches `target` contrast on `bg`. */
 function reach(color: string, bg: string, target: number, toward: string): string {
-  for (let t = 0; t <= 1.0001; t += 0.05) {
+  for (let t = 0; t <= 1.0001; t += 0.04) {
     const c = mix(color, toward, t);
     if (contrast(c, bg) >= target) return c;
   }
   return toward;
 }
 
+/** The lightness at which a hue and saturation reach `lum` luminance (searched, since it isn't linear). */
+function atLuminance(h: number, s: number, lum: number): string {
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 20; i++) {
+    const mid = (lo + hi) / 2;
+    if (luminance(fromHsl([h, s, mid])) > lum) hi = mid;
+    else lo = mid;
+  }
+  return fromHsl([h, s, lo]);
+}
+
 const first = (...xs: (string | undefined)[]) => xs.find((x) => !!x && parseHex(x));
 
+/** Below this saturation a cover reads as grey, and its hue is noise rather than color. */
+const GREY = 0.04;
+
 /**
- * Builds a chapter theme from a cover-art palette: a deep background taken from the
- * cover's dark tones, near-white text tinted with its light tones, and its most vivid
- * color for the chart. Every pair is checked for contrast, so any cover gives a
- * readable page.
+ * Builds a chapter theme from a cover-art palette. The background keeps the cover's hue
+ * but is deepened and given real saturation, so even a washed-out cover makes a rich
+ * field rather than a muddy one. The accent is the cover's loudest color, pushed vivid.
+ * Every pair is checked for contrast, so any cover gives a readable page.
  */
 export function eraTheme(palette: Palette | null | undefined): Theme {
   if (!palette) return DEFAULT_THEME;
-  const base = first(palette.darkMuted, palette.darkVibrant, palette.muted, palette.vibrant);
+  const base = first(palette.darkVibrant, palette.vibrant, palette.darkMuted, palette.muted);
   if (!base) return DEFAULT_THEME;
 
-  // Darken until the background is deep enough for light text (luminance ≤ 0.035).
-  let bg = base;
-  for (let t = 0.05; luminance(bg) > 0.035 && t <= 0.9; t += 0.05) bg = mix(base, "#000000", t);
+  const [h, s] = toHsl(base);
+  const grey = s < GREY;
+  // Saturation is lifted to a floor of 0.38, but a nearly grey cover stays a near neutral.
+  const bg = atLuminance(h, grey ? s : Math.min(0.72, Math.max(0.38, s * 1.6)), 0.03);
 
-  const light = first(palette.lightMuted, palette.lightVibrant) ?? "#ffffff";
-  const ink = reach(mix(light, "#ffffff", 0.7), bg, 10, "#ffffff");
-  const soft = reach(mix(ink, bg, 0.4), bg, 4.5, ink);
-  const accent = reach(first(palette.vibrant, palette.lightVibrant, palette.muted) ?? ink, bg, 3, "#ffffff");
+  const light = first(palette.lightVibrant, palette.lightMuted) ?? "#ffffff";
+  const ink = reach(mix(light, "#ffffff", 0.75), bg, 10, "#ffffff");
+  const soft = reach(mix(ink, bg, 0.35), bg, 4.5, ink);
+
+  const loud = first(palette.vibrant, palette.lightVibrant, palette.muted);
+  let accent: string;
+  if (!loud || toHsl(loud)[1] < GREY) {
+    accent = DEFAULT_THEME.accent; // a grey cover borrows marigold, so the page still has a voice
+  } else {
+    const [ah, as] = toHsl(loud);
+    accent = fromHsl([ah, Math.max(0.7, as), 0.6]);
+  }
+  accent = reach(accent, bg, 4.5, "#ffffff");
   return { bg, ink, soft, accent };
+}
+
+/** The color of an era's vinyl: black with a trace of the chapter's hue. */
+export function vinyl(theme: Theme): string {
+  return mix(theme.bg, "#000000", 0.6);
 }

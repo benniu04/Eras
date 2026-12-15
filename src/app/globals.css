@@ -1,11 +1,12 @@
 @import "tailwindcss";
 
-/* Chapter colors. ThemeScroller rewrites these on .story as each era scrolls into view. */
+/* Chapter colors. ThemeScroller rewrites these on .story as each era scrolls into view.
+   The defaults are midnight plum and marigold (DEFAULT_THEME in src/lib/color.ts). */
 :root {
-  --bg: #1b2230;
-  --ink: #eef1f6;
-  --soft: #a3adbd;
-  --accent: #8db0f0;
+  --bg: #1e0f3a;
+  --ink: #f6f1ff;
+  --soft: #b7a9d6;
+  --accent: #ffc53d;
 }
 
 @theme inline {
@@ -13,7 +14,7 @@
   --color-ink: var(--ink);
   --color-soft: var(--soft);
   --color-accent: var(--accent);
-  --font-sans: var(--font-instrument);
+  --font-sans: var(--font-anybody);
 }
 
 html {
@@ -22,7 +23,9 @@ html {
 }
 
 body {
-  font-family: var(--font-instrument), system-ui, sans-serif;
+  font-family: var(--font-anybody), system-ui, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.55;
 }
 
 .story {
@@ -33,18 +36,32 @@ body {
     color 900ms ease;
 }
 
-/* Era titles: the condensed cut of the same family, set large and tight. */
-.era-title {
-  font-stretch: 75%;
-  font-variation-settings: "wdth" 75;
-  font-weight: 600;
-  line-height: 0.92;
-  letter-spacing: -0.015em;
-  text-wrap: balance;
-}
+@layer components {
+  /* Heavy display type. --w is the width axis (50–150): era titles set it from how long
+     the era lasted, so a short era stands tall and narrow and a long one sits wide. The
+     size shrinks as the type widens, so long titles still fit their line. */
+  .display {
+    --w: 125;
+    font-variation-settings: "wdth" var(--w);
+    font-weight: 820;
+    line-height: 0.88;
+    letter-spacing: -0.012em;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+  }
 
-.tabular {
-  font-variant-numeric: tabular-nums;
+  .era-title {
+    font-size: calc(clamp(2.75rem, 9vw, 8.5rem) * 1.6 / (0.6 + var(--w) / 100));
+  }
+
+  /* Medium-width text for names and figures: a step louder than body copy. */
+  .wide {
+    font-variation-settings: "wdth" 112;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
 }
 
 :focus-visible {
@@ -52,9 +69,96 @@ body {
   outline-offset: 3px;
 }
 
+/* The record: a cover-mosaic sleeve with the era's first song on vinyl sliding out of it. */
+.record {
+  position: relative;
+  aspect-ratio: 1.6 / 1;
+  container-type: inline-size;
+}
+
+.record-sleeve {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 1;
+  width: 62.5cqw;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: var(--vinyl);
+}
+
+.record-disc {
+  position: absolute;
+  top: 2.5cqw;
+  left: 30cqw;
+  width: 57.5cqw;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  /* Grooves: fine rings, then a sheen that stays put while the disc turns underneath. */
+  background:
+    radial-gradient(circle, transparent 31%, rgb(255 255 255 / 0.05) 31.5%, transparent 32.5%),
+    repeating-radial-gradient(circle, var(--vinyl) 0 2px, color-mix(in srgb, var(--vinyl) 82%, white) 2.5px 3px),
+    var(--vinyl);
+  transition: left 700ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.record-disc::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(from 30deg, transparent 0 10%, rgb(255 255 255 / 0.1) 14%, transparent 20% 60%, rgb(255 255 255 / 0.07) 64%, transparent 70%);
+}
+
+.record-label {
+  position: absolute;
+  inset: 30%;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--accent);
+}
+
+.record-label::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 9%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--bg);
+  translate: -50% -50%;
+}
+
+.record[data-state="playing"] .record-disc,
+.record[data-state="paused"] .record-disc,
+.record[data-state="connecting"] .record-disc {
+  left: 42.5cqw;
+}
+
+.record-spin {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+
+/* 33⅓ rpm: one turn every 1.8 seconds. */
+@keyframes spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+.record[data-state="playing"] .record-spin {
+  animation: spin 1.8s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .story {
+  .story,
+  .record-disc {
     transition: none;
+  }
+  .record[data-state="playing"] .record-spin {
+    animation: none;
   }
   html {
     scroll-behavior: auto;
@@ -76,9 +180,6 @@ body {
   width: min(100%, 860px);
   aspect-ratio: 3 / 4;
   padding: 5cqw;
-  background: #ffffff;
-  color: #000000;
-  outline: 1px solid rgb(255 255 255 / 0.12);
 }
 
 @media print {
@@ -89,7 +190,7 @@ body {
   html,
   body,
   .poster-page {
-    background: #ffffff !important;
+    background: var(--poster-bg) !important;
   }
   * {
     print-color-adjust: exact;
@@ -98,7 +199,6 @@ body {
   .poster {
     width: 18in;
     height: 24in;
-    outline: none;
     break-inside: avoid;
   }
 }

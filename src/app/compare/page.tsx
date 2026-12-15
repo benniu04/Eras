@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { Suspense, type CSSProperties } from "react";
 import { Shell, SignIn, SiteHeader } from "@/components/Chrome";
 import { HourChart } from "@/components/HourChart";
+import { OverlapDiscs } from "@/components/OverlapDiscs";
 import { ThemeScroller } from "@/components/ThemeScroller";
 import { isSignedIn } from "@/lib/auth";
 import { DEFAULT_THEME, type Theme } from "@/lib/color";
@@ -36,19 +38,23 @@ function range(w: WindowSummary) {
 /** A chip painted in an era's own colors, so the two periods can be seen side by side. */
 function EraSwatch({ era, empty }: { era: StoryEra | null; empty: string }) {
   if (!era) {
-    return <div className="border-soft/40 text-soft rounded-[3px] border border-dashed p-5 text-sm">{empty}</div>;
+    return <div className="border-soft/50 text-soft rounded-xl border-2 border-dashed p-5">{empty}</div>;
   }
   return (
     <a
       href={`/#era-${era.id}`}
       style={themeVars(era.theme)}
-      className="bg-bg text-ink block overflow-hidden rounded-[3px] outline outline-1 -outline-offset-1 outline-white/10"
+      className="bg-bg text-ink group flex items-stretch gap-4 overflow-hidden rounded-xl p-4 transition-transform hover:-translate-y-0.5"
     >
-      <div className="p-5">
-        <p className="text-soft text-sm">{era.dateLabel}</p>
-        <p className="era-title mt-1 text-3xl">{era.phrase}</p>
+      {era.covers[0] ? (
+        <Image src={era.covers[0].imageUrl} alt="" width={80} height={80} className="size-20 shrink-0 rounded-md object-cover" />
+      ) : null}
+      <div className="flex min-w-0 flex-col justify-center">
+        <p className="text-soft text-[0.9375rem]">{era.dateLabel}</p>
+        <p className="display text-accent mt-1 text-[1.75rem]" style={{ "--w": 100 } as CSSProperties}>
+          {era.phrase}
+        </p>
       </div>
-      <div className="bg-accent h-2" />
     </a>
   );
 }
@@ -72,8 +78,10 @@ function Column({
   return (
     <section aria-label={label} className="flex flex-col gap-6">
       <div>
-        <h2 className="text-2xl font-semibold">{label}</h2>
-        <p className="text-soft mt-1">
+        <h2 className="display text-[2.25rem]" style={{ "--w": 135 } as CSSProperties}>
+          {label}
+        </h2>
+        <p className="text-soft mt-2">
           {range(w)}. <span className="tabular">{Math.round(w.plays).toLocaleString("en-US")}</span> plays.
         </p>
       </div>
@@ -81,11 +89,12 @@ function Column({
       {w.plays > 0 ? (
         <>
           <HourChart hours={w.hours} max={hoursMax} caption={`${label}: plays by hour of day`} />
-          <ol className="space-y-1.5">
-            {topArtists.map(([id, plays]) => (
-              <li key={id} className="flex items-baseline justify-between gap-4">
-                <span className="truncate">{names.get(id) ?? "Unknown artist"}</span>
-                <span className="text-soft tabular text-sm">{Math.round(plays)}</span>
+          <ol className="space-y-2">
+            {topArtists.map(([id, plays], i) => (
+              <li key={id} className="flex items-baseline gap-3">
+                <span className="text-accent tabular w-4 shrink-0 text-[0.9375rem] font-bold">{i + 1}</span>
+                <span className="min-w-0 flex-1 truncate">{names.get(id) ?? "Unknown artist"}</span>
+                <span className="text-soft tabular text-[0.9375rem]">{Math.round(plays)}</span>
               </li>
             ))}
           </ol>
@@ -98,13 +107,15 @@ function Column({
 function ArtistList({ title, items }: { title: string; items: { name: string; detail: string }[] }) {
   return (
     <div>
-      <h3 className="text-soft mb-3 text-sm">{title}</h3>
+      <h3 className="display mb-4 text-[1.375rem] leading-tight" style={{ "--w": 110 } as CSSProperties}>
+        {title}
+      </h3>
       {items.length ? (
-        <ul className="space-y-1.5">
+        <ul className="space-y-2">
           {items.map((it) => (
             <li key={it.name} className="flex items-baseline justify-between gap-4">
               <span className="truncate">{it.name}</span>
-              <span className="text-soft tabular shrink-0 text-sm">{it.detail}</span>
+              <span className="text-soft tabular shrink-0 text-[0.9375rem]">{it.detail}</span>
             </li>
           ))}
         </ul>
@@ -125,41 +136,58 @@ async function Compare() {
 
   return (
     <ThemeScroller initial={theme}>
-      <main className="mx-auto flex max-w-6xl flex-col gap-16 px-6 py-10 sm:px-10">
+      <main className="mx-auto flex max-w-7xl flex-col gap-20 px-6 pt-8 pb-24 sm:px-10">
         <SiteHeader current="/compare" />
 
         <header>
-          <h1 className="era-title text-[clamp(2.6rem,8vw,6.5rem)]">Now vs. a year ago</h1>
-          <p className="text-soft mt-4 max-w-[60ch] text-lg">
-            The last eight weeks against the same eight weeks one year earlier.
-          </p>
+          <h1 className="display text-accent text-[clamp(3rem,9vw,7.5rem)]" style={{ "--w": 150 } as CSSProperties}>
+            Now vs. a year ago
+          </h1>
+          <p className="mt-6 max-w-[48ch] text-xl">The last eight weeks against the same eight weeks one year earlier.</p>
         </header>
 
-        {c.similarity != null ? (
-          <div className="max-w-[44ch]">
-            <p className="era-title tabular text-[clamp(5rem,16vw,12rem)]">{Math.round(c.similarity * 100)}%</p>
-            <p className="mt-2 text-xl">
-              of your listening overlaps with a year ago. 100% would mean the same artists in the same amounts.
-            </p>
-            {shift ? <p className="text-soft mt-4 text-lg">{shift}</p> : null}
-          </div>
-        ) : (
-          <div className="max-w-[52ch]">
-            <p className="text-2xl leading-snug">Nothing saved from a year ago yet, so there&apos;s nothing to compare.</p>
-            <p className="text-soft mt-3 text-lg">
-              {firstPlayAt ? `Your saved history starts ${longDate(localYmd(firstPlayAt, tz))}. ` : ""}
-              Importing your Spotify Extended Streaming History fills in earlier years.
-            </p>
-          </div>
-        )}
+        <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-20">
+          <figure>
+            <OverlapDiscs
+              now={{ theme, label: "Now" }}
+              then={c.similarity != null ? { theme: thenEra?.theme ?? DEFAULT_THEME, label: "A year ago" } : null}
+              similarity={c.similarity}
+            />
+            <figcaption className="text-soft mt-4 text-[0.9375rem]">
+              A year ago on the left, now on the right.
+              {c.similarity != null ? " They overlap as much as your listening does." : null}
+            </figcaption>
+          </figure>
 
-        <div className="grid gap-12 md:grid-cols-2">
+          {c.similarity != null ? (
+            <div>
+              <p className="display text-[clamp(2.25rem,4.5vw,3.75rem)] leading-[0.98]" style={{ "--w": 115 } as CSSProperties}>
+                <span className="text-accent tabular">{Math.round(c.similarity * 100)}%</span> of your listening overlaps with a
+                year ago.
+              </p>
+              <p className="text-soft mt-5 max-w-[46ch] text-lg">100% would mean the same artists in the same amounts.</p>
+              {shift ? <p className="mt-3 max-w-[46ch] text-lg">{shift}</p> : null}
+            </div>
+          ) : (
+            <div>
+              <p className="display text-[clamp(2rem,4vw,3.25rem)] leading-[0.98]" style={{ "--w": 85 } as CSSProperties}>
+                Nothing saved from a year ago yet.
+              </p>
+              <p className="mt-5 max-w-[46ch] text-lg">
+                {firstPlayAt ? `Your saved history starts ${longDate(localYmd(firstPlayAt, tz))}. ` : ""}
+                Import your Spotify Extended Streaming History to fill in earlier years, and this page compares the two.
+              </p>
+            </div>
+          )}
+        </div>
+
+        <div className="grid gap-16 md:grid-cols-2">
           <Column label="Now" w={c.now} era={nowEra} hoursMax={hoursMax} names={names} />
           <Column label="A year ago" w={c.then} era={thenEra} hoursMax={hoursMax} names={names} />
         </div>
 
         {c.similarity != null ? (
-          <div className="grid gap-10 pb-16 sm:grid-cols-3">
+          <div className="grid gap-12 sm:grid-cols-3">
             <ArtistList
               title="Still with you (plays then, now)"
               items={c.kept.slice(0, 8).map((k) => ({ name: name(k.id), detail: `${Math.round(k.then)}, ${Math.round(k.now)}` }))}

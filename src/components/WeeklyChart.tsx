@@ -9,24 +9,24 @@ type Week = { weekStart: string; plays: number };
 export function WeeklyChart({ weeks, max }: { weeks: Week[]; max: number }) {
   if (weeks.length === 0 || max === 0) return null;
   const peak = weeks.reduce((a, b) => (b.plays > a.plays ? b : a));
-  const height = 72;
+  const height = 112;
 
   return (
     <figure>
-      <div className="border-soft/40 flex items-end gap-[2px] border-b" style={{ height }} aria-hidden="true">
+      <div className="border-soft/50 flex items-end gap-1 border-b-2" style={{ height }} aria-hidden="true">
         {weeks.map((w) => (
-          <div key={w.weekStart} className="group relative flex h-full max-w-7 flex-1 items-end">
+          <div key={w.weekStart} className="group relative flex h-full max-w-10 flex-1 items-end">
             <div
-              className="bg-accent w-full rounded-t-[4px]"
-              style={{ height: `${Math.max(2, (w.plays / max) * height)}px` }}
+              className={`w-full rounded-t-md ${w === peak ? "bg-accent" : "bg-accent/55 group-hover:bg-accent"}`}
+              style={{ height: `${Math.max(3, (w.plays / max) * height)}px` }}
             />
-            <div className="bg-ink text-bg pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 hidden -translate-x-1/2 whitespace-nowrap rounded-[3px] px-2 py-1 text-xs group-hover:block">
+            <div className="bg-ink text-bg pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 hidden -translate-x-1/2 whitespace-nowrap rounded-md px-2.5 py-1 text-[0.8125rem] font-medium group-hover:block">
               Week of {shortDate(w.weekStart)}: <span className="tabular">{w.plays}</span> plays
             </div>
           </div>
         ))}
       </div>
-      <figcaption className="text-soft mt-2 text-sm">
+      <figcaption className="text-soft mt-3 text-[0.9375rem]">
         Plays per week. Busiest: week of {shortDate(peak.weekStart)}, <span className="tabular">{peak.plays}</span> plays.
       </figcaption>
       <table className="sr-only">

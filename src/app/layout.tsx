@@ -1,9 +1,10 @@
-import type { Metadata } from "next";
-import { Instrument_Sans } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Anybody } from "next/font/google";
 import "./globals.css";
 
-const instrument = Instrument_Sans({
-  variable: "--font-instrument",
+// One family for everything. Its width axis (50–150) is what gives era titles their shape.
+const anybody = Anybody({
+  variable: "--font-anybody",
   subsets: ["latin"],
   axes: ["wdth"],
 });
@@ -14,9 +15,11 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+export const viewport: Viewport = { themeColor: "#1e0f3a" };
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${instrument.variable} antialiased`}>
+    <html lang="en" className={`${anybody.variable} antialiased`}>
       <body className="min-h-dvh">{children}</body>
     </html>
   );
