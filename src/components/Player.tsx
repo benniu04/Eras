@@ -66,6 +66,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const device = useRef<{ player: SpotifyPlayer; id: string } | null>(null);
   const sdkFailed = useRef(false);
   const audio = useRef<HTMLAudioElement | null>(null);
+  /** What is actually playing: the SDK device can exist while the preview is the active source. */
+  const source = useRef<"sdk" | "preview" | null>(null);
 
   const connect = useCallback(async (): Promise<{ player: SpotifyPlayer; id: string }> => {
     if (device.current) return device.current;
@@ -98,7 +100,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       setMessage(`${reason} This song has no preview.`);
       return;
     }
+    if (source.current === "sdk") void device.current?.player.pause();
     audio.current?.pause();
+    source.current = "preview";
     audio.current = new Audio(previewUrl);
     audio.current.onended = () => setStatus("paused");
     void audio.current.play();
@@ -122,6 +126,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
           body: JSON.stringify({ uris: [`spotify:track:${id}`] }),
         });
         if (!res.ok && res.status !== 204) throw new Error(`Spotify refused to play (${res.status}).`);
+        source.current = "sdk";
         setStatus("playing");
       } catch (err) {
         sdkFailed.current = true;
@@ -132,7 +137,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   );
 
   const toggle = useCallback(async () => {
-    if (device.current) return device.current.player.togglePlay();
+    if (source.current === "sdk" && device.current) return device.current.player.togglePlay();
     const a = audio.current;
     if (!a) return;
     if (a.paused) {
