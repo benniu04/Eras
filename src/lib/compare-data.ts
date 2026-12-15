@@ -37,6 +37,9 @@ export async function loadComparison(now: Date = new Date()): Promise<ComparePag
       ...comparison.gained.map((g) => g.id),
       ...comparison.lost.map((l) => l.id),
       ...Object.keys(comparison.now.artists),
+      // The "A year ago" column lists then.artists directly, and kept/lost are empty
+      // when one side has no plays, so its names have to be fetched too.
+      ...Object.keys(comparison.then.artists),
     ]),
   ];
   const rows = ids.length
