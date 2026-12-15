@@ -34,9 +34,9 @@ export function OverlapDiscs({ now, then, similarity }: { now: Disc; then: Disc 
   const left = 4 + r;
   const right = left + gap;
 
-  const groove = (cx: number, t: Theme) =>
+  const groove = (cx: number) =>
     [0.92, 0.82, 0.72, 0.62].map((f) => (
-      <circle key={f} cx={cx} cy={r + 4} r={r * f} fill="none" stroke={t.ink} strokeOpacity={0.09} strokeWidth={1} />
+      <circle key={f} cx={cx} cy={r + 4} r={r * f} fill="none" stroke="#fff" strokeOpacity={0.07} strokeWidth={1} />
     ));
 
   return (
@@ -47,18 +47,18 @@ export function OverlapDiscs({ now, then, similarity }: { now: Disc; then: Disc 
     }>
       {then ? (
         <g>
-          <circle cx={left} cy={r + 4} r={r} fill={vinyl(then.theme)} />
-          {groove(left, then.theme)}
-          <circle cx={left} cy={r + 4} r={r * 0.34} fill={then.theme.accent} />
+          <circle cx={left} cy={r + 4} r={r - 0.5} fill={vinyl(then.theme)} stroke="#fff" strokeOpacity={0.16} />
+          {groove(left)}
+          <circle cx={left} cy={r + 4} r={r * 0.3} fill="#8c8c8c" />
           <circle cx={left} cy={r + 4} r={r * 0.04} fill={then.theme.bg} />
         </g>
       ) : (
-        <circle cx={left} cy={r + 4} r={r - 1} fill="none" stroke="currentColor" strokeOpacity={0.45} strokeWidth={2} strokeDasharray="6 8" />
+        <circle cx={left} cy={r + 4} r={r - 1} fill="none" stroke="currentColor" strokeOpacity={0.3} strokeWidth={1} strokeDasharray="4 6" />
       )}
       <g>
-        <circle cx={right} cy={r + 4} r={r} fill={vinyl(now.theme)} fillOpacity={then ? 0.92 : 1} />
-        {groove(right, now.theme)}
-        <circle cx={right} cy={r + 4} r={r * 0.34} fill={now.theme.accent} />
+        <circle cx={right} cy={r + 4} r={r - 0.5} fill={vinyl(now.theme)} fillOpacity={then ? 0.92 : 1} stroke="#fff" strokeOpacity={0.16} />
+        {groove(right)}
+        <circle cx={right} cy={r + 4} r={r * 0.3} fill={now.theme.accent} />
         <circle cx={right} cy={r + 4} r={r * 0.04} fill={now.theme.bg} />
       </g>
       {then && similarity ? (
@@ -67,7 +67,7 @@ export function OverlapDiscs({ now, then, similarity }: { now: Disc; then: Disc 
             <circle cx={left} cy={r + 4} r={r} />
           </clipPath>
           {/* The shared listening: where the two records cover each other. */}
-          <circle cx={right} cy={r + 4} r={r} fill={now.theme.accent} fillOpacity={0.55} clipPath="url(#year-ago-disc)" />
+          <circle cx={right} cy={r + 4} r={r} fill={now.theme.accent} fillOpacity={0.3} clipPath="url(#year-ago-disc)" />
         </>
       ) : null}
     </svg>

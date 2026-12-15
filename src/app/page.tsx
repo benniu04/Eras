@@ -2,6 +2,7 @@ import { Suspense, type CSSProperties } from "react";
 import { Shell, SignIn, SiteHeader } from "@/components/Chrome";
 import { EraChapter, EraTransition } from "@/components/EraChapter";
 import { EraStrip } from "@/components/EraStrip";
+import { Grooves } from "@/components/Grooves";
 import { PlayerProvider } from "@/components/Player";
 import { ThemeScroller } from "@/components/ThemeScroller";
 import { isSignedIn } from "@/lib/auth";
@@ -30,10 +31,10 @@ async function Story() {
   if (story.eras.length === 0) {
     return (
       <Shell>
-        <h1 className="display text-accent text-[clamp(3.5rem,11vw,9rem)]" style={{ "--w": 150 } as CSSProperties}>
+        <h1 className="display text-[clamp(3.5rem,11vw,9rem)]" style={{ "--w": 125 } as CSSProperties}>
           No eras yet
         </h1>
-        <p className="mt-8 max-w-[44ch] text-xl">
+        <p className="text-soft mt-8 max-w-[44ch] text-xl">
           {story.totalPlays
             ? `${story.totalPlays} plays saved so far. Your first era appears after the next nightly rebuild, or run pnpm eras:rebuild.`
             : "No plays saved yet. Play something on Spotify; it's collected every 20 minutes."}
@@ -43,27 +44,34 @@ async function Story() {
   }
 
   const n = story.eras.length;
+  const latest = story.eras.at(-1)!;
   const since = story.firstPlayAt ? longDate(localYmd(story.firstPlayAt, tz)) : null;
   return (
     <PlayerProvider>
       <ThemeScroller initial={story.eras[0].theme ?? DEFAULT_THEME}>
-        <header data-theme={JSON.stringify(story.eras[0].theme)} className="mx-auto max-w-7xl px-6 pt-8 sm:px-10">
-          <SiteHeader current="/" />
-          <h1
-            className="display mt-20 max-w-[30ch] text-[clamp(2rem,4.6vw,3.75rem)] font-bold"
-            style={{ "--w": 112 } as CSSProperties}
-          >
-            <span className="tabular">{story.totalPlays.toLocaleString("en-US")}</span> plays
-            {since ? (
-              <>
-                {" "}
-                since <span className="whitespace-nowrap">{since}</span>
-              </>
-            ) : null}
-            , in {n} {n === 1 ? "era" : "eras"}.
-          </h1>
-          <div className="mt-10">
-            <EraStrip eras={story.eras} />
+        {/* The opening screen: a record's grooves, lit in the current era's color wherever the cursor drags. */}
+        <header data-theme={JSON.stringify(story.eras[0].theme)} className="relative min-h-dvh overflow-hidden">
+          <Grooves accent={latest.theme.accent} className="absolute inset-0 size-full" />
+          <div className="relative mx-auto flex min-h-dvh max-w-7xl flex-col px-6 pt-8 pb-12 sm:px-10">
+            <SiteHeader current="/" />
+            <div className="mt-auto pt-24">
+              <h1 className="display max-w-[16ch] text-[clamp(2.75rem,6.5vw,5.5rem)]" style={{ "--w": 110 } as CSSProperties}>
+                <span className="tabular">{story.totalPlays.toLocaleString("en-US")}</span> plays
+                {since ? (
+                  <>
+                    {" "}
+                    since <span className="whitespace-nowrap">{since}</span>
+                  </>
+                ) : null}
+                , in {n} {n === 1 ? "era" : "eras"}.
+              </h1>
+              <p className="text-soft mt-6">
+                {latest.ongoing ? "Now" : "Most recently"}: <span className="text-ink">{latest.phrase}</span>
+              </p>
+              <div className="mt-12 max-w-3xl">
+                <EraStrip eras={story.eras} />
+              </div>
+            </div>
           </div>
         </header>
 

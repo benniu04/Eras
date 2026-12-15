@@ -1,15 +1,19 @@
 import type { Palette } from "@/db/schema";
 
-/** The four colors an era chapter is painted with. */
+/** The four colors an era chapter is painted with. Pages stay black; only the accent changes. */
 export type Theme = {
-  bg: string; // page background: deep, but saturated in the cover's hue
+  bg: string; // page background: always black
   ink: string; // body text, contrast ≥ 10:1 on bg
   soft: string; // secondary text, contrast ≥ 4.5:1 on bg
-  accent: string; // era titles, chart bars, focus rings: the cover's loudest color, contrast ≥ 4.5:1 on bg
+  accent: string; // the one hint of color: the cover's loudest tone, contrast ≥ 4.5:1 on bg
 };
 
-/** Midnight plum and marigold: used before there are any eras, and for covers with no palette. */
-export const DEFAULT_THEME: Theme = { bg: "#1e0f3a", ink: "#f6f1ff", soft: "#b7a9d6", accent: "#ffc53d" };
+const BLACK = "#000000";
+const INK = "#ededed";
+const SOFT = "#8c8c8c";
+
+/** Black with a marigold hint: used before there are any eras, and for covers with no color. */
+export const DEFAULT_THEME: Theme = { bg: BLACK, ink: INK, soft: SOFT, accent: "#ffc53d" };
 
 type RGB = [number, number, number];
 
@@ -77,56 +81,27 @@ function reach(color: string, bg: string, target: number, toward: string): strin
   return toward;
 }
 
-/** The lightness at which a hue and saturation reach `lum` luminance (searched, since it isn't linear). */
-function atLuminance(h: number, s: number, lum: number): string {
-  let lo = 0;
-  let hi = 1;
-  for (let i = 0; i < 20; i++) {
-    const mid = (lo + hi) / 2;
-    if (luminance(fromHsl([h, s, mid])) > lum) hi = mid;
-    else lo = mid;
-  }
-  return fromHsl([h, s, lo]);
-}
-
 const first = (...xs: (string | undefined)[]) => xs.find((x) => !!x && parseHex(x));
 
 /** Below this saturation a cover reads as grey, and its hue is noise rather than color. */
 const GREY = 0.04;
 
 /**
- * Builds a chapter theme from a cover-art palette. The background keeps the cover's hue
- * but is deepened and given real saturation, so even a washed-out cover makes a rich
- * field rather than a muddy one. The accent is the cover's loudest color, pushed vivid.
- * Every pair is checked for contrast, so any cover gives a readable page.
+ * Builds a chapter theme from a cover-art palette. The page stays black and the text
+ * stays neutral; the cover only lends its loudest color, pushed vivid enough to read as a
+ * hint against black. A grey cover borrows the default marigold.
  */
 export function eraTheme(palette: Palette | null | undefined): Theme {
   if (!palette) return DEFAULT_THEME;
-  const base = first(palette.darkVibrant, palette.vibrant, palette.darkMuted, palette.muted);
-  if (!base) return DEFAULT_THEME;
-
-  const [h, s] = toHsl(base);
-  const grey = s < GREY;
-  // Saturation is lifted to a floor of 0.38, but a nearly grey cover stays a near neutral.
-  const bg = atLuminance(h, grey ? s : Math.min(0.72, Math.max(0.38, s * 1.6)), 0.03);
-
-  const light = first(palette.lightVibrant, palette.lightMuted) ?? "#ffffff";
-  const ink = reach(mix(light, "#ffffff", 0.75), bg, 10, "#ffffff");
-  const soft = reach(mix(ink, bg, 0.35), bg, 4.5, ink);
-
-  const loud = first(palette.vibrant, palette.lightVibrant, palette.muted);
-  let accent: string;
-  if (!loud || toHsl(loud)[1] < GREY) {
-    accent = DEFAULT_THEME.accent; // a grey cover borrows marigold, so the page still has a voice
-  } else {
-    const [ah, as] = toHsl(loud);
-    accent = fromHsl([ah, Math.max(0.7, as), 0.6]);
-  }
-  accent = reach(accent, bg, 4.5, "#ffffff");
-  return { bg, ink, soft, accent };
+  const loud = first(palette.vibrant, palette.lightVibrant, palette.darkVibrant, palette.muted);
+  if (!loud) return DEFAULT_THEME;
+  const [h, s] = toHsl(loud);
+  if (s < GREY) return DEFAULT_THEME;
+  const accent = reach(fromHsl([h, Math.max(0.75, s), 0.58]), BLACK, 4.5, "#ffffff");
+  return { bg: BLACK, ink: INK, soft: SOFT, accent };
 }
 
-/** The color of an era's vinyl: black with a trace of the chapter's hue. */
+/** The color of an era's vinyl: a black just off the page, so the disc reads against it. */
 export function vinyl(theme: Theme): string {
-  return mix(theme.bg, "#000000", 0.6);
+  return mix(theme.accent, "#000000", 0.93);
 }

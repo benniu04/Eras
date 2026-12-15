@@ -1,12 +1,19 @@
 @import "tailwindcss";
 
-/* Chapter colors. ThemeScroller rewrites these on .story as each era scrolls into view.
-   The defaults are midnight plum and marigold (DEFAULT_THEME in src/lib/color.ts). */
+/* Registered so the accent can fade between eras as you scroll (ThemeScroller sets it). */
+@property --accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ffc53d;
+}
+
+/* Black pages, neutral text, and one hint of color per era (DEFAULT_THEME in src/lib/color.ts). */
 :root {
-  --bg: #1e0f3a;
-  --ink: #f6f1ff;
-  --soft: #b7a9d6;
+  --bg: #000000;
+  --ink: #ededed;
+  --soft: #8c8c8c;
   --accent: #ffc53d;
+  --line: rgb(255 255 255 / 0.1);
 }
 
 @theme inline {
@@ -14,7 +21,8 @@
   --color-ink: var(--ink);
   --color-soft: var(--soft);
   --color-accent: var(--accent);
-  --font-sans: var(--font-anybody);
+  --color-line: var(--line);
+  --font-sans: var(--font-mona);
 }
 
 html {
@@ -23,40 +31,38 @@ html {
 }
 
 body {
-  font-family: var(--font-anybody), system-ui, sans-serif;
+  font-family: var(--font-mona), system-ui, sans-serif;
   font-size: 1.0625rem;
-  line-height: 1.55;
+  line-height: 1.6;
+}
+
+::selection {
+  background: var(--accent);
+  color: #000;
 }
 
 .story {
   background: var(--bg);
   color: var(--ink);
-  transition:
-    background-color 900ms ease,
-    color 900ms ease;
+  transition: --accent 900ms ease;
 }
 
 @layer components {
-  /* Heavy display type. --w is the width axis (50–150): era titles set it from how long
-     the era lasted, so a short era stands tall and narrow and a long one sits wide. The
-     size shrinks as the type widens, so long titles still fit their line. */
+  /* Display type. --w is the width axis (75–125): era titles set it from how long the
+     era lasted, so a short era stands narrow and a long one sits wide. Size shrinks as
+     the type widens, so long titles still fit their line. */
   .display {
-    --w: 125;
+    --w: 100;
     font-variation-settings: "wdth" var(--w);
-    font-weight: 820;
-    line-height: 0.88;
-    letter-spacing: -0.012em;
+    font-weight: 560;
+    line-height: 0.94;
+    letter-spacing: -0.035em;
     text-wrap: balance;
     overflow-wrap: break-word;
   }
 
   .era-title {
-    font-size: calc(clamp(2.75rem, 9vw, 8.5rem) * 1.6 / (0.6 + var(--w) / 100));
-  }
-
-  /* Medium-width text for names and figures: a step louder than body copy. */
-  .wide {
-    font-variation-settings: "wdth" 112;
+    font-size: calc(clamp(2.75rem, 8.5vw, 8rem) * 1.45 / (0.45 + var(--w) / 100));
   }
 
   .tabular {
@@ -83,7 +89,7 @@ body {
   width: 62.5cqw;
   aspect-ratio: 1;
   overflow: hidden;
-  background: var(--vinyl);
+  background: #111;
 }
 
 .record-disc {
@@ -93,10 +99,10 @@ body {
   width: 57.5cqw;
   aspect-ratio: 1;
   border-radius: 50%;
-  /* Grooves: fine rings, then a sheen that stays put while the disc turns underneath. */
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+  /* Hairline grooves, then a sheen that stays put while the disc turns underneath. */
   background:
-    radial-gradient(circle, transparent 31%, rgb(255 255 255 / 0.05) 31.5%, transparent 32.5%),
-    repeating-radial-gradient(circle, var(--vinyl) 0 2px, color-mix(in srgb, var(--vinyl) 82%, white) 2.5px 3px),
+    repeating-radial-gradient(circle, var(--vinyl) 0 2.5px, rgb(255 255 255 / 0.07) 3px 3.5px),
     var(--vinyl);
   transition: left 700ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -106,7 +112,7 @@ body {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: conic-gradient(from 30deg, transparent 0 10%, rgb(255 255 255 / 0.1) 14%, transparent 20% 60%, rgb(255 255 255 / 0.07) 64%, transparent 70%);
+  background: conic-gradient(from 30deg, transparent 0 10%, rgb(255 255 255 / 0.06) 14%, transparent 20% 60%, rgb(255 255 255 / 0.04) 64%, transparent 70%);
 }
 
 .record-label {
@@ -125,7 +131,7 @@ body {
   width: 9%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: var(--bg);
+  background: #000;
   translate: -50% -50%;
 }
 
@@ -180,6 +186,9 @@ body {
   width: min(100%, 860px);
   aspect-ratio: 3 / 4;
   padding: 5cqw;
+  background: #000;
+  color: var(--ink);
+  outline: 1px solid var(--line);
 }
 
 @media print {
@@ -190,7 +199,7 @@ body {
   html,
   body,
   .poster-page {
-    background: var(--poster-bg) !important;
+    background: #000 !important;
   }
   * {
     print-color-adjust: exact;
@@ -199,6 +208,7 @@ body {
   .poster {
     width: 18in;
     height: 24in;
+    outline: none;
     break-inside: avoid;
   }
 }

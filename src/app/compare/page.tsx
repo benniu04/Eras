@@ -38,20 +38,20 @@ function range(w: WindowSummary) {
 /** A chip painted in an era's own colors, so the two periods can be seen side by side. */
 function EraSwatch({ era, empty }: { era: StoryEra | null; empty: string }) {
   if (!era) {
-    return <div className="border-soft/50 text-soft rounded-xl border-2 border-dashed p-5">{empty}</div>;
+    return <div className="border-line text-soft rounded-lg border border-dashed p-5">{empty}</div>;
   }
   return (
     <a
       href={`/#era-${era.id}`}
       style={themeVars(era.theme)}
-      className="bg-bg text-ink group flex items-stretch gap-4 overflow-hidden rounded-xl p-4 transition-transform hover:-translate-y-0.5"
+      className="border-line text-ink flex items-stretch gap-4 overflow-hidden rounded-lg border p-3 transition-colors hover:border-white/30"
     >
       {era.covers[0] ? (
-        <Image src={era.covers[0].imageUrl} alt="" width={80} height={80} className="size-20 shrink-0 rounded-md object-cover" />
+        <Image src={era.covers[0].imageUrl} alt="" width={80} height={80} className="size-16 shrink-0 rounded-sm object-cover" />
       ) : null}
       <div className="flex min-w-0 flex-col justify-center">
-        <p className="text-soft text-[0.9375rem]">{era.dateLabel}</p>
-        <p className="display text-accent mt-1 text-[1.75rem]" style={{ "--w": 100 } as CSSProperties}>
+        <p className="text-accent text-[0.9375rem]">{era.dateLabel}</p>
+        <p className="display mt-1 text-[1.5rem]" style={{ "--w": 100 } as CSSProperties}>
           {era.phrase}
         </p>
       </div>
@@ -78,7 +78,7 @@ function Column({
   return (
     <section aria-label={label} className="flex flex-col gap-6">
       <div>
-        <h2 className="display text-[2.25rem]" style={{ "--w": 135 } as CSSProperties}>
+        <h2 className="display text-[2rem]" style={{ "--w": 110 } as CSSProperties}>
           {label}
         </h2>
         <p className="text-soft mt-2">
@@ -89,10 +89,10 @@ function Column({
       {w.plays > 0 ? (
         <>
           <HourChart hours={w.hours} max={hoursMax} caption={`${label}: plays by hour of day`} />
-          <ol className="space-y-2">
+          <ol className="divide-line divide-y">
             {topArtists.map(([id, plays], i) => (
-              <li key={id} className="flex items-baseline gap-3">
-                <span className="text-accent tabular w-4 shrink-0 text-[0.9375rem] font-bold">{i + 1}</span>
+              <li key={id} className="flex items-baseline gap-4 py-2">
+                <span className={`tabular w-4 shrink-0 text-[0.9375rem] ${i === 0 ? "text-accent" : "text-soft"}`}>{i + 1}</span>
                 <span className="min-w-0 flex-1 truncate">{names.get(id) ?? "Unknown artist"}</span>
                 <span className="text-soft tabular text-[0.9375rem]">{Math.round(plays)}</span>
               </li>
@@ -107,13 +107,13 @@ function Column({
 function ArtistList({ title, items }: { title: string; items: { name: string; detail: string }[] }) {
   return (
     <div>
-      <h3 className="display mb-4 text-[1.375rem] leading-tight" style={{ "--w": 110 } as CSSProperties}>
+      <h3 className="text-soft mb-4 text-[0.9375rem]">
         {title}
       </h3>
       {items.length ? (
-        <ul className="space-y-2">
+        <ul className="divide-line divide-y">
           {items.map((it) => (
-            <li key={it.name} className="flex items-baseline justify-between gap-4">
+            <li key={it.name} className="flex items-baseline justify-between gap-4 py-2">
               <span className="truncate">{it.name}</span>
               <span className="text-soft tabular shrink-0 text-[0.9375rem]">{it.detail}</span>
             </li>
@@ -140,10 +140,10 @@ async function Compare() {
         <SiteHeader current="/compare" />
 
         <header>
-          <h1 className="display text-accent text-[clamp(3rem,9vw,7.5rem)]" style={{ "--w": 150 } as CSSProperties}>
+          <h1 className="display text-[clamp(3rem,8vw,6.5rem)]" style={{ "--w": 115 } as CSSProperties}>
             Now vs. a year ago
           </h1>
-          <p className="mt-6 max-w-[48ch] text-xl">The last eight weeks against the same eight weeks one year earlier.</p>
+          <p className="text-soft mt-6 max-w-[48ch] text-xl">The last eight weeks against the same eight weeks one year earlier.</p>
         </header>
 
         <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-20">
@@ -161,19 +161,19 @@ async function Compare() {
 
           {c.similarity != null ? (
             <div>
-              <p className="display text-[clamp(2.25rem,4.5vw,3.75rem)] leading-[0.98]" style={{ "--w": 115 } as CSSProperties}>
+              <p className="display text-[clamp(2.25rem,4.5vw,3.5rem)] leading-[1.02]" style={{ "--w": 100 } as CSSProperties}>
                 <span className="text-accent tabular">{Math.round(c.similarity * 100)}%</span> of your listening overlaps with a
                 year ago.
               </p>
               <p className="text-soft mt-5 max-w-[46ch] text-lg">100% would mean the same artists in the same amounts.</p>
-              {shift ? <p className="mt-3 max-w-[46ch] text-lg">{shift}</p> : null}
+              {shift ? <p className="text-soft mt-3 max-w-[46ch] text-lg">{shift}</p> : null}
             </div>
           ) : (
             <div>
-              <p className="display text-[clamp(2rem,4vw,3.25rem)] leading-[0.98]" style={{ "--w": 85 } as CSSProperties}>
+              <p className="display text-[clamp(2rem,4vw,3rem)] leading-[1.02]" style={{ "--w": 100 } as CSSProperties}>
                 Nothing saved from a year ago yet.
               </p>
-              <p className="mt-5 max-w-[46ch] text-lg">
+              <p className="text-soft mt-5 max-w-[46ch] text-lg">
                 {firstPlayAt ? `Your saved history starts ${longDate(localYmd(firstPlayAt, tz))}. ` : ""}
                 Import your Spotify Extended Streaming History to fill in earlier years, and this page compares the two.
               </p>

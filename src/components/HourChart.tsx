@@ -8,13 +8,13 @@ export function HourChart({ hours, max, caption }: { hours: number[]; max: numbe
   const height = 96;
   return (
     <figure>
-      <div className="border-soft/50 flex items-end gap-[3px] border-b-2" style={{ height }} aria-hidden="true">
+      <div className="border-line flex items-end gap-[3px] border-b" style={{ height }} aria-hidden="true">
         {hours.map((n, h) => (
           <div key={h} className="group relative flex h-full flex-1 items-end">
             {n > 0 ? (
-              <div className="bg-accent w-full rounded-t-[3px]" style={{ height: `${Math.max(3, (n / max) * height)}px` }} />
+              <div className="bg-ink/30 w-full rounded-t-[2px]" style={{ height: `${Math.max(3, (n / max) * height)}px` }} />
             ) : null}
-            <div className="bg-ink text-bg pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 hidden -translate-x-1/2 whitespace-nowrap rounded-md px-2.5 py-1 text-[0.8125rem] font-medium group-hover:block">
+            <div className="bg-ink pointer-events-none text-black absolute bottom-full left-1/2 z-10 mb-2 hidden -translate-x-1/2 whitespace-nowrap rounded-md px-2.5 py-1 text-[0.8125rem] font-medium group-hover:block">
               {hourLabel(h)}: <span className="tabular">{Math.round(n)}</span> plays
             </div>
           </div>

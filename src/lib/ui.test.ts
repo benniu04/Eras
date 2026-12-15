@@ -20,10 +20,11 @@ describe("eraTheme", () => {
     }
   });
 
-  it("takes the background hue from the cover", () => {
+  it("keeps the page black and takes the accent hue from the cover", () => {
     const t = eraTheme(covers.neon);
-    const [r, g, b] = [1, 3, 5].map((i) => parseInt(t.bg.slice(i, i + 2), 16));
-    expect(r).toBeGreaterThan(g); // the plum cover gives a plum-tinted background
+    expect(t.bg).toBe("#000000");
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(t.accent.slice(i, i + 2), 16));
+    expect(r).toBeGreaterThan(g); // the pink cover gives a pink accent
     expect(b).toBeGreaterThan(g);
   });
 

@@ -16,7 +16,7 @@ function Sleeve({ covers }: { covers: StoryEra["covers"] }) {
   const side = covers.length >= 9 ? 3 : covers.length >= 4 ? 2 : 1;
   const shown = covers.slice(0, side * side);
   return (
-    <div className="record-sleeve grid gap-px" style={{ gridTemplateColumns: `repeat(${side}, minmax(0, 1fr))` }}>
+    <div className="record-sleeve grid gap-0" style={{ gridTemplateColumns: `repeat(${side}, minmax(0, 1fr))` }}>
       {shown.map((c, i) => (
         <div key={c.id} className="relative aspect-square">
           <Image
@@ -69,25 +69,25 @@ export function Record({ covers, firstSong, when, vinyl }: Props) {
             onClick={() =>
               status === "playing" || status === "paused" ? player.toggle() : player.play(firstSong.trackId, firstSong.previewUrl)
             }
-            className="bg-accent text-bg grid size-14 shrink-0 place-items-center rounded-full transition-transform hover:scale-105 active:scale-95 disabled:opacity-60"
+            className="border-accent text-accent hover:bg-accent grid size-12 shrink-0 place-items-center rounded-full border transition-colors hover:text-black disabled:opacity-60"
             aria-label={`${label} ${firstSong.name}`}
           >
             {status === "playing" ? (
-              <svg viewBox="0 0 20 20" className="size-5" aria-hidden="true">
+              <svg viewBox="0 0 20 20" className="size-4" aria-hidden="true">
                 <rect x="4" y="3" width="4" height="14" rx="1" fill="currentColor" />
                 <rect x="12" y="3" width="4" height="14" rx="1" fill="currentColor" />
               </svg>
             ) : (
-              <svg viewBox="0 0 20 20" className="ml-0.5 size-5" aria-hidden="true">
+              <svg viewBox="0 0 20 20" className="ml-0.5 size-4" aria-hidden="true">
                 <path d="M5 3.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 5 3.2Z" fill="currentColor" />
               </svg>
             )}
           </button>
           <div className="min-w-0">
             <p className="text-soft text-[0.9375rem]">First song of this era{when ? `, ${when}` : ""}</p>
-            <p className="wide truncate text-xl font-semibold">
+            <p className="truncate text-lg">
               {firstSong.name}
-              {firstSong.artist ? <span className="text-soft font-normal"> by {firstSong.artist}</span> : null}
+              {firstSong.artist ? <span className="text-soft"> by {firstSong.artist}</span> : null}
             </p>
             {isThis && player.message ? (
               <p className="text-soft mt-1 text-[0.9375rem]" role="status">
