@@ -1,36 +1,145 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Eras
 
-## Getting Started
+Eras turns your Spotify listening history into a timeline of "eras": stretches of weeks where you listened to a similar mix of artists. Each era gets a short title and caption written by Claude, a color palette taken from its album covers, and the songs and artists that defined it.
 
-First, run the development server:
+It is a single-user app: only the Spotify account you set in `ALLOWED_SPOTIFY_ID` can sign in.
+
+## Pages
+
+- **`/`**: the timeline. One chapter per era, with its title, caption, top artists, weekly listening chart, the first song you played from it, and a line on how it gave way to the next.
+- **`/compare`**: your last 8 full weeks next to the same weeks a year ago, including which artists came and went and how your listening hours shifted.
+- **`/poster/[year]`**: a printable poster of a year's eras. `/poster` opens the latest year.
+
+Songs play in the browser through the Spotify Web Playback SDK, which needs Spotify Premium. Without it, songs fall back to Spotify's 30-second preview when one exists.
+
+## How it works
+
+1. **Collecting plays.** Spotify's API only returns your last 50 plays, so a GitHub Action calls `/api/ingest/poll` every 20 minutes to save new ones. Older history comes from Spotify's "Extended streaming history" export, which you import once (see below). Plays under 30 seconds are skipped.
+2. **Finding eras.** Plays are grouped into weeks, using your time zone (`ERAS_TIMEZONE`). Each week becomes a vector of artist shares. The segmenter keeps a slowly decaying average of the current era's mix and starts a new era when two weeks in a row look different from it. Eras shorter than 3 active weeks merge into their most similar neighbor. The thresholds are in `src/lib/eras/config.ts`.
+3. **Writing and coloring.** New or changed eras get a title, caption and transition line from Claude (`src/lib/narrate.ts`), and colors taken from their album art. Text that was already written is kept unless the era's facts change. If `ANTHROPIC_API_KEY` isn't set, eras get plain template text instead.
+4. **Rebuilding.** Vercel Cron calls `/api/eras/rebuild` every night at 08:00 UTC to redo steps 2 and 3 with the new plays. Each run writes text for at most 20 eras; any left over are written on later runs.
+
+## Stack
+
+Next.js 16 (App Router), React 19, Tailwind CSS 4, Postgres on Neon with Drizzle ORM, the Anthropic SDK, and Vitest. Deployed on Vercel.
+
+## Setup
+
+### 1. Install
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 2. Create a Spotify app
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+In the [Spotify developer dashboard](https://developer.spotify.com/dashboard), create an app, enable the **Web API** and **Web Playback SDK**, and add these redirect URIs:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- `http://127.0.0.1:3000/api/auth/callback` for local development (Spotify doesn't accept `localhost`)
+- `https://<your-domain>/api/auth/callback` for production
 
-## Learn More
+While the app is in development mode, add your Spotify account under **User Management**.
 
-To learn more about Next.js, take a look at the following resources:
+### 3. Set environment variables
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+cp .env.example .env
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Variable | What it is |
+| --- | --- |
+| `DATABASE_URL` | Pooled Neon connection string, used by the app |
+| `DATABASE_URL_UNPOOLED` | Direct Neon connection string, used by migrations |
+| `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | From your Spotify app |
+| `SPOTIFY_REDIRECT_URI` | One of the redirect URIs above |
+| `ALLOWED_SPOTIFY_ID` | Your Spotify user id, the only account allowed to sign in. It's at the end of your profile link (`open.spotify.com/user/<id>`). |
+| `CRON_SECRET` | Any long random string, for example from `openssl rand -hex 32`. Protects the poll and rebuild endpoints. |
+| `ERAS_TIMEZONE` | IANA time zone used to split weeks, for example `America/Los_Angeles`. Defaults to UTC. |
+| `ANTHROPIC_API_KEY` | Optional. Without it, eras get template text instead of Claude-written titles. |
 
-## Deploy on Vercel
+With the Neon CLI, `neon env pull` fills in the database variables.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### 4. Create the database tables
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+pnpm db:migrate
+```
+
+### 5. Sign in
+
+```bash
+pnpm dev
+```
+
+Open http://127.0.0.1:3000 and sign in with Spotify. This saves the refresh token that the poller and import script use, so sign in once before running either.
+
+### 6. Import your history (optional but recommended)
+
+Without an import, Eras only knows about plays from when polling started. To include your full history:
+
+1. Request **Extended streaming history** on Spotify's [Privacy page](https://www.spotify.com/account/privacy/). It can take a few weeks to arrive.
+2. Unzip it and run:
+
+   ```bash
+   pnpm import:export ~/Downloads/"Spotify Extended Streaming History"
+   ```
+
+   The import is safe to run more than once: plays already saved are skipped.
+
+3. Build your eras:
+
+   ```bash
+   pnpm eras:rebuild               # rebuild and write titles with Claude
+   pnpm eras:rebuild --no-narrate  # rebuild only, no API calls
+   ```
+
+## Deploying
+
+1. Import the repo into Vercel and set the environment variables above. Set `SPOTIFY_REDIRECT_URI` to your production callback URL. `CRON_SECRET` must be set: Vercel Cron sends it with the nightly rebuild call, which is rejected without it.
+2. Sign in once on the deployed site to store a refresh token.
+3. In the GitHub repo, under **Settings → Secrets and variables → Actions**, add:
+   - `ERAS_URL`: your deployment's base URL, for example `https://eras.example.com`
+   - `CRON_SECRET`: the same value as in Vercel
+
+   The **Poll Spotify plays** workflow (`.github/workflows/poll.yml`) then runs every 20 minutes. To check it works, start it from the Actions tab with **Run workflow**.
+
+To trigger either job by hand:
+
+```bash
+curl -X POST -H "Authorization: Bearer $CRON_SECRET" https://<your-domain>/api/ingest/poll
+curl -X POST -H "Authorization: Bearer $CRON_SECRET" https://<your-domain>/api/eras/rebuild
+```
+
+## Scripts
+
+| Command | What it does |
+| --- | --- |
+| `pnpm dev` | Start the dev server |
+| `pnpm build` / `pnpm start` | Production build and server |
+| `pnpm test` | Unit tests (Vitest) |
+| `pnpm typecheck` | TypeScript check |
+| `pnpm lint` | ESLint |
+| `pnpm db:generate` | Generate a migration after changing `src/db/schema.ts` |
+| `pnpm db:migrate` | Apply migrations |
+| `pnpm import:export <folder>` | Import a Spotify extended streaming history export |
+| `pnpm eras:rebuild [--no-narrate]` | Recompute eras, colors and titles locally |
+
+## Project layout
+
+```
+src/
+  app/              pages (/, /compare, /poster) and API routes
+    api/auth/       Spotify sign-in, callback and sign-out
+    api/ingest/     poll endpoint for the GitHub Action
+    api/eras/       nightly rebuild endpoint for Vercel Cron
+    api/player/     access token for the in-browser player
+  components/       timeline chapters, charts, player
+  db/               Drizzle schema and connection
+  lib/
+    eras/           week building, era segmentation, discoveries
+    ingest/         polling and track metadata
+    narrate.ts      Claude-written era text
+    palette.ts      album-art colors
+scripts/            import and rebuild commands
+drizzle/            SQL migrations
+```
