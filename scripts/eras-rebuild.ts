@@ -1,12 +1,15 @@
 /**
- * Recomputes your eras from every saved play and prints them.
+ * Recomputes your eras from every saved play, writes titles for new or changed eras,
+ * and prints them.
  *
- *   pnpm eras:rebuild
+ *   pnpm eras:rebuild               # rebuild + write titles with Claude
+ *   pnpm eras:rebuild --no-narrate  # rebuild only (no API calls)
  */
-import { inArray } from "drizzle-orm";
+import { asc, inArray } from "drizzle-orm";
 import { closeDb, db, schema } from "@/db";
 import { ERA_CONFIG } from "@/lib/eras/config";
 import { rebuildEras } from "@/lib/eras/rebuild";
+import { narrateEras } from "@/lib/narrate";
 
 async function main() {
   const started = Date.now();
@@ -27,6 +30,19 @@ async function main() {
   );
   const name = (id: string) => names.get(id) ?? id;
 
+  const skipNarrate = process.argv.includes("--no-narrate");
+  if (!skipNarrate) {
+    const n = await narrateEras();
+    console.log(
+      `Titles: ${n.alreadyWritten} unchanged, ${n.written} written by Claude` + (n.fallback ? `, ${n.fallback} used the template` : ""),
+    );
+    for (const e of n.errors) console.log(`   ! ${e}`);
+  }
+  const text = await db
+    .select({ title: schema.eras.title, blurb: schema.eras.blurb, transition: schema.eras.transition })
+    .from(schema.eras)
+    .orderBy(asc(schema.eras.startDate));
+
   console.log("");
   eras.forEach((e, i) => {
     const f = e.features;
@@ -37,9 +53,13 @@ async function main() {
       `${Math.round(f.newArtistShare * 100)}% new artists`,
       e.ongoing ? "ONGOING" : null,
     ].filter(Boolean);
-    console.log(`${i + 1}. ${e.startDate} → ${e.endDate}  (${f.weeks} wk, ${f.totalPlays} plays)`);
+    const t = text[i];
+    console.log(`${i + 1}. ${t?.title ?? `${e.startDate} → ${e.endDate}`}`);
+    if (t?.blurb) console.log(`   ${t.blurb}`);
+    console.log(`   ${e.startDate} → ${e.endDate} · ${f.weeks} wk · ${f.totalPlays} plays`);
     console.log(`   ${e.topArtists.slice(0, 5).map((a) => name(a.id)).join(", ")}`);
     console.log(`   ${flags.join(" · ")}`);
+    if (t?.transition) console.log(`   → ${t.transition}`);
   });
 
   if (discoveries.length) {
@@ -53,7 +73,7 @@ async function main() {
         "so real eras will appear once more history builds up or your Spotify export is imported.",
     );
   }
-  console.log(`\nSaved. ${cachedNarratives}/${eras.length} eras reused existing titles. (${Date.now() - started} ms)`);
+  console.log(`\nSaved. ${cachedNarratives}/${eras.length} eras kept their existing titles. (${Date.now() - started} ms)`);
 }
 
 main()
