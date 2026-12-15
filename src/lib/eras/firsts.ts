@@ -36,8 +36,8 @@ export function findDiscoveries(
   const seen = new Set<string>();
   const out: Discovery[] = [];
   eras.forEach((era, eraIndex) => {
-    for (const { id } of era.topArtists.slice(0, 3)) {
-      if (seen.has(id)) continue;
+    for (const { id, plays } of era.topArtists.slice(0, 3)) {
+      if (seen.has(id) || plays < era.totalPlays * config.discoveryMinShare) continue;
       seen.add(id);
       const fp = firstPlay.get(id);
       if (fp && fp.playedAt.getTime() > graceEnd) out.push({ artistId: id, firstPlay: fp, eraIndex });

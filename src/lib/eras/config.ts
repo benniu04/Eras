@@ -11,6 +11,8 @@ export const ERA_CONFIG = {
   oneAlbumShare: 0.35,
   /** Artists first heard within this many days of the start of all history aren't "discoveries". */
   discoveryGraceDays: 28,
+  /** An artist only "defines" an era if they have at least this share of its plays. */
+  discoveryMinShare: 0.1,
 };
 
 export type EraConfig = typeof ERA_CONFIG;
