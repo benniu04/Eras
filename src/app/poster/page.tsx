@@ -18,5 +18,8 @@ async function Latest() {
   const { eras } = await loadStory();
   const last = eras.at(-1);
   if (!last) redirect("/");
-  redirect(`/poster/${last.endDate.slice(0, 4)}`);
+  // A week belongs to the year of its Monday (see posterYear), so take the year from the
+  // last week's start. endDate is a Sunday and can fall in the next year.
+  const lastWeek = last.weeks.at(-1)?.weekStart ?? last.startDate;
+  redirect(`/poster/${lastWeek.slice(0, 4)}`);
 }
