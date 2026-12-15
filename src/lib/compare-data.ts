@@ -2,7 +2,7 @@ import { inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { compareWindows, type Comparison } from "./compare";
 import { eraTimeZone } from "./eras/rebuild";
-import { weekStartOf } from "./eras/time";
+import { addDays, weekStartOf } from "./eras/time";
 import { loadStory, type StoryEra } from "./story";
 
 const day = (ymd: string) => Date.parse(`${ymd}T00:00:00Z`) / 86_400_000;
@@ -29,7 +29,10 @@ export type ComparePage = {
 export async function loadComparison(now: Date = new Date()): Promise<ComparePage> {
   const tz = eraTimeZone();
   const [weeks, story] = await Promise.all([db.select().from(schema.weeks), loadStory()]);
-  const comparison = compareWindows(weeks, weekStartOf(now, tz));
+  // End at the last finished week: the current week is partial, and comparing it against a
+  // full week a year ago would make "Now" look quieter than it is.
+  const lastFullWeek = addDays(weekStartOf(now, tz), -7);
+  const comparison = compareWindows(weeks, lastFullWeek);
 
   const ids = [
     ...new Set([
