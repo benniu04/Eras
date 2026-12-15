@@ -84,3 +84,10 @@ export function templateNarrative(era: NamedEra, next: NamedEra | null): Narrati
   const transition = next?.topArtists[0] ? `Then ${next.topArtists[0].name}.` : null;
   return { title, blurb, transition };
 }
+
+/** Splits "Sept–Nov 2026: The late-night synth era" into its date and phrase. */
+export function splitTitle(title: string | null, fallbackPhrase: string): { phrase: string } {
+  if (!title) return { phrase: fallbackPhrase };
+  const i = title.indexOf(": ");
+  return { phrase: i >= 0 ? title.slice(i + 2) : title };
+}

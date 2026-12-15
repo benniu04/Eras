@@ -10,7 +10,15 @@ import {
   index,
 } from "drizzle-orm/pg-core";
 
-export type Palette = { vibrant?: string; muted?: string; dark?: string; light?: string };
+/** Swatches extracted from cover art (node-vibrant names), as hex strings. */
+export type Palette = {
+  vibrant?: string;
+  darkVibrant?: string;
+  lightVibrant?: string;
+  muted?: string;
+  darkMuted?: string;
+  lightMuted?: string;
+};
 
 export const artists = pgTable("artists", {
   id: text("id").primaryKey(), // Spotify artist id

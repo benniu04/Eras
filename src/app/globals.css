@@ -1,26 +1,104 @@
 @import "tailwindcss";
 
+/* Chapter colors. ThemeScroller rewrites these on .story as each era scrolls into view. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg: #1b2230;
+  --ink: #eef1f6;
+  --soft: #a3adbd;
+  --accent: #8db0f0;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-bg: var(--bg);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-accent: var(--accent);
+  --font-sans: var(--font-instrument);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--bg);
+  color: var(--ink);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-instrument), system-ui, sans-serif;
+}
+
+.story {
+  background: var(--bg);
+  color: var(--ink);
+  transition:
+    background-color 900ms ease,
+    color 900ms ease;
+}
+
+/* Era titles: the condensed cut of the same family, set large and tight. */
+.era-title {
+  font-stretch: 75%;
+  font-variation-settings: "wdth" 75;
+  font-weight: 600;
+  line-height: 0.92;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story {
+    transition: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Year poster: a 3:4 sheet whose type is sized in container units (cqw = 1% of the
+   poster's width), so the on-screen preview and the 18 × 24 in print match exactly. */
+.poster {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 860px);
+  aspect-ratio: 3 / 4;
+  padding: 5cqw;
+  background: #ffffff;
+  color: #000000;
+  outline: 1px solid rgb(255 255 255 / 0.12);
+}
+
+@media print {
+  @page {
+    size: 18in 24in;
+    margin: 0;
+  }
+  html,
+  body,
+  .poster-page {
+    background: #ffffff !important;
+  }
+  * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .poster {
+    width: 18in;
+    height: 24in;
+    outline: none;
+    break-inside: avoid;
+  }
 }

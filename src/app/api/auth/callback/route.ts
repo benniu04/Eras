@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { sql } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { startSession } from "@/lib/auth";
 import { exchangeCode, spotifyGet } from "@/lib/spotify";
 
 export async function GET(request: Request) {
@@ -44,5 +45,6 @@ export async function GET(request: Request) {
       },
     });
 
-  return Response.redirect(new URL("/?connected=1", request.url));
+  await startSession(me.id);
+  return Response.redirect(new URL("/", request.url));
 }

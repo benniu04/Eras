@@ -1,6 +1,7 @@
 import { isCronAuthorized } from "@/lib/cron-auth";
 import { rebuildEras } from "@/lib/eras/rebuild";
 import { narrateEras } from "@/lib/narrate";
+import { paintEras } from "@/lib/palette";
 
 // Rebuilding is quick, but writing titles for many new eras (e.g. right after importing
 // your history) takes a while. Eras over the per-run limit are written on later runs.
@@ -13,6 +14,7 @@ async function handle(request: Request) {
   try {
     const started = Date.now();
     const r = await rebuildEras();
+    const p = await paintEras();
     const n = await narrateEras({ limit: NARRATE_LIMIT_PER_RUN });
     return Response.json({
       plays: r.totalPlays,
@@ -21,7 +23,8 @@ async function handle(request: Request) {
       discoveries: r.discoveries.length,
       ongoingEraStart: r.eras.find((e) => e.ongoing)?.startDate ?? null,
       titles: { unchanged: n.alreadyWritten, written: n.written, template: n.fallback, deferred: n.skipped },
-      errors: n.errors,
+      palettes: p.extracted,
+      errors: [...p.errors, ...n.errors],
       ms: Date.now() - started,
     });
   } catch (err) {

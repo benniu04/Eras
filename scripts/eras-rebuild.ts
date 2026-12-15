@@ -10,6 +10,7 @@ import { closeDb, db, schema } from "@/db";
 import { ERA_CONFIG } from "@/lib/eras/config";
 import { rebuildEras } from "@/lib/eras/rebuild";
 import { narrateEras } from "@/lib/narrate";
+import { paintEras } from "@/lib/palette";
 
 async function main() {
   const started = Date.now();
@@ -29,6 +30,10 @@ async function main() {
     ),
   );
   const name = (id: string) => names.get(id) ?? id;
+
+  const paint = await paintEras({ limit: Infinity });
+  console.log(`Colors: ${paint.extracted} new cover palettes`);
+  for (const e of paint.errors) console.log(`   ! ${e}`);
 
   const skipNarrate = process.argv.includes("--no-narrate");
   if (!skipNarrate) {
