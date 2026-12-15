@@ -37,6 +37,9 @@ export function usePlayer(): Ctx {
   return ctx;
 }
 
+/** An error that retrying won't fix (no Premium, unsupported browser), so full playback stays off. */
+class PermanentPlaybackError extends Error {}
+
 async function fetchToken(): Promise<string> {
   const res = await fetch("/api/player/token", { cache: "no-store" });
   if (!res.ok) throw new Error("Couldn't get a Spotify token. Sign in again.");
@@ -77,21 +80,35 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       getOAuthToken: (cb) => void fetchToken().then(cb, () => cb("")),
       volume: 0.7,
     });
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const ready = new Promise<string>((resolve, reject) => {
-      const fail = ({ message }: { message?: string }) => reject(new Error(message || "Spotify player error"));
       player.addListener("ready", ({ device_id }) => resolve(device_id!));
-      player.addListener("account_error", () => reject(new Error("Playing in the browser needs Spotify Premium.")));
-      player.addListener("initialization_error", fail);
-      player.addListener("authentication_error", fail);
-      setTimeout(() => reject(new Error("The Spotify player didn't start in time.")), 10_000);
+      player.addListener("account_error", () =>
+        reject(new PermanentPlaybackError("Playing in the browser needs Spotify Premium.")),
+      );
+      player.addListener("initialization_error", ({ message }) =>
+        reject(new PermanentPlaybackError(message || "This browser can't run the Spotify player.")),
+      );
+      player.addListener("authentication_error", ({ message }) =>
+        reject(new Error(message || "Spotify sign-in failed.")),
+      );
+      timer = setTimeout(() => reject(new Error("The Spotify player didn't start in time.")), 10_000);
     });
     player.addListener("player_state_changed", (state) => {
-      if (state) setStatus(state.paused ? "paused" : "playing");
+      if (state && source.current === "sdk") setStatus(state.paused ? "paused" : "playing");
     });
-    await player.activateElement();
-    await player.connect();
-    device.current = { player, id: await ready };
-    return device.current;
+    try {
+      await player.activateElement();
+      await player.connect();
+      device.current = { player, id: await ready };
+      return device.current;
+    } catch (err) {
+      // Don't leave a half-connected player around; the next Play click starts a fresh one.
+      player.disconnect();
+      throw err;
+    } finally {
+      clearTimeout(timer);
+    }
   }, []);
 
   const playPreview = useCallback((id: string, previewUrl: string | null, reason: string) => {
@@ -125,11 +142,19 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
           headers: { Authorization: `Bearer ${await fetchToken()}`, "Content-Type": "application/json" },
           body: JSON.stringify({ uris: [`spotify:track:${id}`] }),
         });
-        if (!res.ok && res.status !== 204) throw new Error(`Spotify refused to play (${res.status}).`);
+        if (!res.ok) {
+          if (res.status === 403) throw new PermanentPlaybackError("Playing in the browser needs Spotify Premium.");
+          if (res.status === 404) {
+            // Spotify lost track of our device; reconnect on the next click.
+            device.current?.player.disconnect();
+            device.current = null;
+          }
+          throw new Error(`Spotify couldn't play this right now (${res.status}).`);
+        }
         source.current = "sdk";
         setStatus("playing");
       } catch (err) {
-        sdkFailed.current = true;
+        if (err instanceof PermanentPlaybackError) sdkFailed.current = true;
         playPreview(id, previewUrl, err instanceof Error ? err.message : "Playback failed.");
       }
     },
