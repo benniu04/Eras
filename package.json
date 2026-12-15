@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "import:export": "tsx --env-file=.env scripts/import-export.ts"
+    "import:export": "tsx --env-file=.env scripts/import-export.ts",
+    "eras:rebuild": "tsx --env-file=.env scripts/eras-rebuild.ts"
   },
   "dependencies": {
     "@neon/config": "^1.14.21",

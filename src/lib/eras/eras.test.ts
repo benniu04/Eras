@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { buildEras } from "./build";
 import { ERA_CONFIG } from "./config";
 import { computeEraFeatures } from "./features";
 import { findDiscoveries, firstSongOfEra } from "./firsts";
@@ -97,9 +98,12 @@ describe("segmentEras", () => {
   });
 });
 
-describe("era features, first songs, and discoveries", () => {
-  // 4 weeks of artist A late at night (one album), then 4 weeks of artist B in the morning.
-  // B is first heard with a single play in week 3, two weeks before B's era begins.
+/**
+ * 4 weeks of artist A late at night (one album), then 4 weeks of artist B in the morning,
+ * Jan 5 – Mar 1, 2026. B is first heard with a single play in week 3, two weeks before
+ * B's era begins.
+ */
+function twoEraHistory(): PlayRecord[] {
   const plays: PlayRecord[] = [];
   let id = 1;
   for (let w = 0; w < 8; w++) {
@@ -111,8 +115,60 @@ describe("era features, first songs, and discoveries", () => {
     }
     if (w === 2) plays.push(play(id++, `${day}T08:00:00Z`, "tb0", ["B"]));
   }
-  plays.sort((a, b) => a.playedAt.getTime() - b.playedAt.getTime());
+  return plays.sort((a, b) => a.playedAt.getTime() - b.playedAt.getTime());
+}
 
+describe("buildEras", () => {
+  const plays = twoEraHistory();
+  const duringLastWeek = new Date("2026-02-26T20:00:00Z");
+  const monthsLater = new Date("2026-06-01T20:00:00Z");
+  const config = { ...ERA_CONFIG, discoveryGraceDays: 7 };
+
+  it("produces weeks, eras, and discoveries ready to store", () => {
+    const { weeks, eras, discoveries } = buildEras(plays, TZ, duringLastWeek, config);
+    expect(weeks).toHaveLength(8);
+    expect(eras.map((e) => [e.startDate, e.endDate])).toEqual([
+      ["2026-01-05", "2026-02-01"],
+      ["2026-02-02", "2026-03-01"],
+    ]);
+    expect(eras[1].topArtists[0].id).toBe("B");
+    expect(eras[1].features).not.toHaveProperty("artistVector");
+    expect(discoveries).toEqual([{ artistId: "B", firstPlayId: plays.find((p) => p.trackId === "tb0")!.id, eraIndex: 1 }]);
+  });
+
+  it("links each era to the id of its first song's play", () => {
+    const { eras } = buildEras(plays, TZ, duringLastWeek, config);
+    const first = plays.find((p) => p.id === eras[1].firstPlayId);
+    expect(first?.trackId).toBe("tb0");
+    expect(first?.playedAt.toISOString()).toBe("2026-02-04T16:00:00.000Z");
+  });
+
+  it("marks only a recent last era as ongoing", () => {
+    expect(buildEras(plays, TZ, duringLastWeek).eras.map((e) => e.ongoing)).toEqual([false, true]);
+    // A week after the last play still counts; months later it doesn't.
+    expect(buildEras(plays, TZ, new Date("2026-03-05T20:00:00Z")).eras[1].ongoing).toBe(true);
+    expect(buildEras(plays, TZ, monthsLater).eras[1].ongoing).toBe(false);
+  });
+
+  it("gives each era a stable fingerprint that changes only when the era does", () => {
+    const a = buildEras(plays, TZ, monthsLater).eras;
+    const b = buildEras(twoEraHistory(), TZ, monthsLater).eras;
+    expect(a.map((e) => e.featuresHash)).toEqual(b.map((e) => e.featuresHash));
+    expect(new Set(a.map((e) => e.featuresHash)).size).toBe(2);
+    // Becoming "no longer ongoing" changes the last era's fingerprint (so its text can be
+    // rewritten in the past tense) but not the earlier one's.
+    const live = buildEras(plays, TZ, duringLastWeek).eras;
+    expect(live[0].featuresHash).toBe(a[0].featuresHash);
+    expect(live[1].featuresHash).not.toBe(a[1].featuresHash);
+  });
+
+  it("handles no plays", () => {
+    expect(buildEras([], TZ)).toEqual({ weeks: [], eras: [], discoveries: [] });
+  });
+});
+
+describe("era features, first songs, and discoveries", () => {
+  const plays = twoEraHistory();
   const eras = computeEraFeatures(segmentEras(summarizeWeeks(plays, TZ)), plays, TZ);
   const [first, second] = eras.map((e) => e.features);
 

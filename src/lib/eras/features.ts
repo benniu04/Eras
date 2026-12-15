@@ -119,7 +119,10 @@ export function computeEraFeatures(
 }
 
 /** Stable hash of what the narrative depends on, so unchanged eras reuse cached text. */
-export function featuresHash(f: EraFeatures, neighbors: { prevTop?: string[]; nextTop?: string[] }): string {
+export function featuresHash(
+  f: EraFeatures,
+  context: { prevTop?: string[]; nextTop?: string[]; ongoing?: boolean },
+): string {
   const key = {
     s: f.startDate,
     e: f.endDate,
@@ -129,7 +132,7 @@ export function featuresHash(f: EraFeatures, neighbors: { prevTop?: string[]; ne
     o: f.oneAlbumEra ? f.topAlbum?.id : null,
     r: Math.round(f.replayRatio * 2) / 2,
     n: Math.round(f.newArtistShare * 10) / 10,
-    ...neighbors,
+    ...context,
   };
   return createHash("sha256").update(JSON.stringify(key)).digest("hex").slice(0, 32);
 }
