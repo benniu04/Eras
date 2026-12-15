@@ -8,7 +8,7 @@
  */
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
-import { db, schema } from "@/db";
+import { closeDb, db, schema } from "@/db";
 import { spotifyGet, getAccessToken, type SpotifyTrack } from "@/lib/spotify";
 import { upsertTracks } from "@/lib/ingest/catalog";
 
@@ -86,7 +86,9 @@ async function main() {
   console.log(`Inserted ${inserted} new plays (${insertable.length - inserted} already present, ${plays.length - insertable.length} skipped)`);
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+main()
+  .catch((err) => {
+    console.error(err);
+    process.exitCode = 1;
+  })
+  .finally(closeDb);
