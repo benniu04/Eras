@@ -192,7 +192,30 @@ describe("era features, first songs, and discoveries", () => {
     expect(second.oneAlbumEra).toBe(false);
     expect(second.similarityToPrevious).toBeLessThan(0.2);
     // B was already heard in era 1, so none of era 2's plays are by a new artist.
-    expect(second.newArtistShare).toBe(0);
+    const judged = computeEraFeatures(segmentEras(summarizeWeeks(plays, TZ)), plays, TZ, { ...ERA_CONFIG, discoveryGraceDays: 7 });
+    expect(judged[1].features.newArtistShare).toBe(0);
+  });
+
+  it("doesn't say how new artists are in an era from the start of your history", () => {
+    expect(first.newArtistShare).toBeNull();
+  });
+
+  it("holds that stat back for the whole grace period, and no longer", () => {
+    const share = (discoveryGraceDays: number) =>
+      computeEraFeatures(segmentEras(summarizeWeeks(plays, TZ)), plays, TZ, { ...ERA_CONFIG, discoveryGraceDays })[1].features
+        .newArtistShare;
+    // Era 2 starts Feb 2, 27 days after the local day of the first play (Jan 6).
+    expect(share(28)).toBeNull();
+    expect(share(27)).toBe(0);
+  });
+
+  it("still reports new artists once there's history to judge by", () => {
+    const later = [
+      ...Array.from({ length: 8 }, (_, w) => play(w + 1, `${addDays("2026-01-07", w * 7)}T20:00:00Z`, "ta", ["A"])),
+      ...Array.from({ length: 4 }, (_, w) => play(w + 9, `${addDays("2026-03-04", w * 7)}T20:00:00Z`, "tb", ["B"])),
+    ];
+    const [, newEra] = computeEraFeatures(segmentEras(summarizeWeeks(later, TZ)), later, TZ);
+    expect(newEra.features.newArtistShare).toBe(1);
   });
 
   it("picks the first play of the era's top track as its first song", () => {

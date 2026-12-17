@@ -9,7 +9,10 @@ export const ERA_CONFIG = {
   centroidDecay: 0.85,
   /** A single album above this share of an era's plays makes it a "one album" era. */
   oneAlbumShare: 0.35,
-  /** Artists first heard within this many days of the start of all history aren't "discoveries". */
+  /**
+   * For this many days from the start of all history, "new to you" can't be known: artists first
+   * heard then aren't "discoveries", and eras starting then have no new-artist share.
+   */
   discoveryGraceDays: 28,
   /** An artist only "defines" an era if they have at least this share of its plays. */
   discoveryMinShare: 0.1,

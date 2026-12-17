@@ -57,6 +57,11 @@ describe("eraFacts", () => {
     expect(facts.dominantAlbum).toBeNull();
   });
 
+  it("leaves out the new-artist stat when it can't be known", () => {
+    expect(eraFacts(era({ newArtistShare: null }), null, null)).not.toHaveProperty("playsByArtistsNewToYou");
+    expect(eraFacts(era({ newArtistShare: 0 }), null, null).playsByArtistsNewToYou).toBe("0%");
+  });
+
   it("marks the first and last eras by leaving out the missing neighbor", () => {
     const facts = eraFacts(era({ similarityToPrevious: null }), null, null);
     expect(facts.previousEraTopArtists).toBeNull();

@@ -40,7 +40,7 @@ export type NamedEra = {
   oneAlbum: { name: string; share: number } | null;
   listeningWindow: string;
   replayRatio: number;
-  newArtistShare: number;
+  newArtistShare: number | null;
   similarityToPrevious: number | null;
 };
 
@@ -60,7 +60,8 @@ export function eraFacts(era: NamedEra, prev: NamedEra | null, next: NamedEra | 
     dominantAlbum: era.oneAlbum ? { name: era.oneAlbum.name, shareOfPlays: `${pct(era.oneAlbum.share)}%` } : null,
     mostlyListened: era.listeningWindow,
     playsPerDistinctSong: Math.round(era.replayRatio * 10) / 10,
-    playsByArtistsNewToYou: `${pct(era.newArtistShare)}%`,
+    // Left out, not sent as null, when there's too little history to know.
+    ...(era.newArtistShare === null ? {} : { playsByArtistsNewToYou: `${pct(era.newArtistShare)}%` }),
     previousEraTopArtists: prev ? prev.topArtists.slice(0, 3).map((a) => a.name) : null,
     overlapWithPreviousEra: era.similarityToPrevious === null ? null : `${pct(era.similarityToPrevious)}%`,
     nextEraTopArtists: next ? next.topArtists.slice(0, 3).map((a) => a.name) : null,

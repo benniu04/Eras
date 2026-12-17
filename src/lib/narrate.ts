@@ -9,7 +9,7 @@ const MODEL = "claude-opus-5-5";
 
 const SYSTEM_PROMPT = `You write the text for a personal music timeline. A person's Spotify listening history has been split into "eras", and each era needs a short title phrase, a caption, and a line about what came next.
 
-Style: minimalist and clean. Plain words, short sentences, second person ("you"). Observe; don't gush. No exclamation marks, no emoji, no hype, no metaphors about journeys or soundtracks, no "vibes". Prefer one precise detail over several general ones. Only say what the facts support; don't invent moods, genres, or events.
+Style: minimalist and clean. Plain words, short sentences, second person ("you"). Observe; don't gush. No exclamation marks, no emoji, no hype, no metaphors about journeys or soundtracks, no "vibes". Prefer one precise detail over several general ones. Only say what the facts support; don't invent moods, genres, or events. Only call artists or songs new to the person, or discoveries, if playsByArtistsNewToYou is given: without it, the saved history is too short to know what they heard before.
 
 Fields:
 - phrase: 2 to 6 words naming the era, shown after the dates as "<dates>: <phrase>". Sentence case. It can name an artist or album, or describe the listening pattern (for example "Late nights, mostly NF" or "One album, on repeat"). Don't repeat the dates.
@@ -90,7 +90,7 @@ async function loadNamedEras(): Promise<{ rows: EraRow[]; named: NamedEra[] }> {
       oneAlbumEra: boolean;
       listeningWindow: string;
       replayRatio: number;
-      newArtistShare: number;
+      newArtistShare: number | null;
       similarityToPrevious: number | null;
     };
     return {

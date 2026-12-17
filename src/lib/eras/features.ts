@@ -18,7 +18,7 @@ export type EraFeatures = {
   listeningWindow: ListeningWindow;
   hourHistogram: number[];
   replayRatio: number; // plays per distinct track
-  newArtistShare: number; // share of plays by artists never heard before this era
+  newArtistShare: number | null; // share of plays by artists never heard before this era; null if history is too short to know
   similarityToPrevious: number | null;
   artistVector: Vec;
 };
@@ -67,6 +67,10 @@ export function computeEraFeatures(
     if (idx !== undefined) playsByEra[idx].push(p);
   }
 
+  // Everyone looks new where the saved history starts, so eras that start there can't judge it.
+  const judgeNewFrom = allPlays.length
+    ? addDays(localParts(allPlays[0].playedAt, timeZone).ymd, config.discoveryGraceDays)
+    : "";
   const heardArtists = new Set<string>();
   let prevVector: Vec | null = null;
 
@@ -109,7 +113,7 @@ export function computeEraFeatures(
       listeningWindow: dominantWindow(hist),
       hourHistogram: hist,
       replayRatio: plays.length ? plays.length / trackCounts.size : 0,
-      newArtistShare: plays.length ? newArtistPlays / plays.length : 0,
+      newArtistShare: seg.weeks[0].weekStart < judgeNewFrom || !plays.length ? null : newArtistPlays / plays.length,
       similarityToPrevious: prevVector ? cosine(prevVector, artistVector) : null,
       artistVector,
     };
@@ -131,7 +135,7 @@ export function featuresHash(
     w: f.listeningWindow,
     o: f.oneAlbumEra ? f.topAlbum?.id : null,
     r: Math.round(f.replayRatio * 2) / 2,
-    n: Math.round(f.newArtistShare * 10) / 10,
+    n: f.newArtistShare === null ? null : Math.round(f.newArtistShare * 10) / 10,
     ...context,
   };
   return createHash("sha256").update(JSON.stringify(key)).digest("hex").slice(0, 32);

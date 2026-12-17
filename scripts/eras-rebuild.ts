@@ -55,7 +55,7 @@ async function main() {
       f.listeningWindow,
       f.oneAlbumEra ? "one-album era" : null,
       `replay ×${f.replayRatio.toFixed(1)}`,
-      `${Math.round(f.newArtistShare * 100)}% new artists`,
+      f.newArtistShare === null ? null : `${Math.round(f.newArtistShare * 100)}% new artists`,
       e.ongoing ? "ONGOING" : null,
     ].filter(Boolean);
     const t = text[i];
