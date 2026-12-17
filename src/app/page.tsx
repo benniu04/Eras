@@ -1,8 +1,9 @@
-import { Suspense, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import { Shell, SignIn, SiteHeader } from "@/components/Chrome";
 import { EraChapter, EraTransition } from "@/components/EraChapter";
 import { EraStrip } from "@/components/EraStrip";
 import { Grooves } from "@/components/Grooves";
+import { PageTransition } from "@/components/PageTransition";
 import { PlayerProvider } from "@/components/Player";
 import { ThemeScroller } from "@/components/ThemeScroller";
 import { isSignedIn } from "@/lib/auth";
@@ -11,11 +12,14 @@ import { eraTimeZone } from "@/lib/eras/rebuild";
 import { localYmd, longDate } from "@/lib/format";
 import { loadStory } from "@/lib/story";
 
+// Navigations wait for the page instead of showing an empty fallback (see PageTransition).
+export const instant = false;
+
 export default function Page() {
   return (
-    <Suspense fallback={<Shell />}>
+    <PageTransition>
       <Gate />
-    </Suspense>
+    </PageTransition>
   );
 }
 

@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { DEFAULT_THEME } from "@/lib/color";
 import { Grooves } from "./Grooves";
+import { LinkLabel } from "./LinkLabel";
 
 export function Shell({ children }: { children?: ReactNode }) {
   return <main className="mx-auto flex min-h-dvh max-w-7xl flex-col justify-center px-6 py-24 sm:px-10">{children}</main>;
@@ -35,7 +36,7 @@ const LINKS = [
 
 export function SiteHeader({ current }: { current: (typeof LINKS)[number]["href"] }) {
   return (
-    <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3 print:hidden">
+    <div className="site-header flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3 print:hidden">
       <Link href="/" className="font-semibold tracking-tight">
         Eras
       </Link>
@@ -47,7 +48,7 @@ export function SiteHeader({ current }: { current: (typeof LINKS)[number]["href"
             aria-current={l.href === current ? "page" : undefined}
             className="text-soft hover:text-ink aria-[current=page]:text-ink transition-colors"
           >
-            {l.label}
+            <LinkLabel>{l.label}</LinkLabel>
           </Link>
         ))}
         <form action="/api/auth/logout" method="post">

@@ -19,7 +19,7 @@ export const viewport: Viewport = { themeColor: "#000000" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${mona.variable} antialiased`}>
+    <html lang="en" data-scroll-behavior="smooth" className={`${mona.variable} antialiased`}>
       <body className="min-h-dvh">{children}</body>
     </html>
   );

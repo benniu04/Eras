@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { Suspense, type CSSProperties } from "react";
-import { Shell, SignIn, SiteHeader } from "@/components/Chrome";
+import Link from "next/link";
+import type { CSSProperties } from "react";
+import { SignIn, SiteHeader } from "@/components/Chrome";
 import { HourChart } from "@/components/HourChart";
 import { OverlapDiscs } from "@/components/OverlapDiscs";
+import { PageTransition } from "@/components/PageTransition";
 import { ThemeScroller } from "@/components/ThemeScroller";
 import { isSignedIn } from "@/lib/auth";
 import { DEFAULT_THEME, type Theme } from "@/lib/color";
@@ -15,11 +17,14 @@ import type { StoryEra } from "@/lib/story";
 
 export const metadata: Metadata = { title: "Eras: now vs. a year ago" };
 
+// Navigations wait for the page instead of showing an empty fallback (see PageTransition).
+export const instant = false;
+
 export default function Page() {
   return (
-    <Suspense fallback={<Shell />}>
+    <PageTransition>
       <Gate />
-    </Suspense>
+    </PageTransition>
   );
 }
 
@@ -41,7 +46,7 @@ function EraSwatch({ era, empty }: { era: StoryEra | null; empty: string }) {
     return <div className="border-line text-soft rounded-lg border border-dashed p-5">{empty}</div>;
   }
   return (
-    <a
+    <Link
       href={`/#era-${era.id}`}
       style={themeVars(era.theme)}
       className="border-line text-ink flex items-stretch gap-4 overflow-hidden rounded-lg border p-3 transition-colors hover:border-white/30"
@@ -55,7 +60,7 @@ function EraSwatch({ era, empty }: { era: StoryEra | null; empty: string }) {
           {era.phrase}
         </p>
       </div>
-    </a>
+    </Link>
   );
 }
 

@@ -220,3 +220,51 @@ body {
     break-inside: avoid;
   }
 }
+
+/* Page changes: a short crossfade, with the nav held still. Only opacity moves. */
+.site-header {
+  view-transition-name: site-header;
+}
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 1;
+}
+::view-transition-old(site-header) {
+  display: none;
+}
+::view-transition-new(site-header) {
+  animation: none;
+}
+/* The pages differ in height; don't stretch one into the other. */
+::view-transition-group(.page) {
+  animation-duration: 0s;
+}
+::view-transition-old(.page) {
+  animation: page-out 180ms cubic-bezier(0.25, 1, 0.5, 1) both;
+}
+::view-transition-new(.page) {
+  animation: page-in 240ms cubic-bezier(0.25, 1, 0.5, 1) both;
+}
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+  ::view-transition-old(*) {
+    display: none;
+  }
+}
