@@ -3,6 +3,7 @@ import { db, schema } from "@/db";
 import { eraTheme, type Theme } from "./color";
 import { eraTimeZone } from "./eras/rebuild";
 import { eraDateLabel, splitTitle } from "./eras/narrative";
+import { loadPlaylistContents } from "./playlist-data";
 
 export type StoryEra = {
   id: number;
@@ -29,7 +30,7 @@ export type StoryEra = {
   } | null;
   discoveries: { artistName: string; playedAt: string; ledToEraId: number; ledToLabel: string }[];
   sharedWithNext: string[]; // artist names in this era's and the next era's top lists
-  playlist: { url: string; stale: boolean } | null; // saved Spotify playlist; stale if the era changed since
+  playlist: { url: string; stale: boolean } | null; // saved Spotify playlist; stale if its songs, name or description changed since
 };
 
 export type Story = { eras: StoryEra[]; totalPlays: number; firstPlayAt: string | null; maxWeekPlays: number };
@@ -96,7 +97,7 @@ export async function loadStory(): Promise<Story> {
       order by p.played_at
     `),
     db
-      .select({ startDate: schema.eraPlaylists.startDate, featuresHash: schema.eraPlaylists.featuresHash, url: schema.eraPlaylists.url })
+      .select({ startDate: schema.eraPlaylists.startDate, contentHash: schema.eraPlaylists.contentHash, url: schema.eraPlaylists.url })
       .from(schema.eraPlaylists)
       .where(inArray(schema.eraPlaylists.startDate, rows.map((r) => r.startDate))),
   ]);
@@ -104,6 +105,7 @@ export async function loadStory(): Promise<Story> {
   const artistName = new Map(artists.map((a) => [a.id, a.name]));
   const trackById = new Map(tracks.map((t) => [t.id, t]));
   const playlistByStart = new Map(playlists.map((p) => [p.startDate, p]));
+  const playlistNow = await loadPlaylistContents(rows.filter((r) => playlistByStart.has(r.startDate)));
   const firstById = new Map(firsts.rows.map((f) => [f.play_id, f]));
   const coversByEra = new Map<number, StoryEra["covers"]>();
   for (const c of covers.rows) {
@@ -159,7 +161,7 @@ export async function loadStory(): Promise<Story> {
       sharedWithNext: named.filter((a) => nextIds.has(a.id)).map((a) => a.name),
       playlist: (() => {
         const p = playlistByStart.get(r.startDate);
-        return p ? { url: p.url, stale: p.featuresHash !== r.featuresHash } : null;
+        return p ? { url: p.url, stale: p.contentHash !== playlistNow.get(r.id)?.hash } : null;
       })(),
     };
   });

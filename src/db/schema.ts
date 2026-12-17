@@ -110,13 +110,14 @@ export const discoveries = pgTable("discoveries", {
 
 /**
  * Spotify playlists made from an era. Keyed by the era's start date, which survives rebuilds
- * (era ids don't); featuresHash records which version of the era the songs were taken from.
+ * (era ids don't); contentHash records the songs, name and description last sent to Spotify.
+ * Its column is still called features_hash, from when it held the era's features hash.
  */
 export const eraPlaylists = pgTable("era_playlists", {
   startDate: text("start_date").primaryKey(),
   playlistId: text("playlist_id").notNull(),
   url: text("url").notNull(),
-  featuresHash: text("features_hash").notNull(),
+  contentHash: text("features_hash").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });
