@@ -8,7 +8,7 @@ type Saved = { url: string; stale: boolean };
  * One era's Spotify playlist: "Save as playlist" until it exists, then a link to it, plus
  * "Update playlist" when the era has changed since the songs were saved.
  */
-export function PlaylistButton({ eraId, initial }: { eraId: number; initial: Saved | null }) {
+export function PlaylistButton({ startDate, initial }: { startDate: string; initial: Saved | null }) {
   const [saved, setSaved] = useState(initial);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -19,7 +19,7 @@ export function PlaylistButton({ eraId, initial }: { eraId: number; initial: Sav
     setSaving(true);
     setError(null);
     try {
-      const res = await fetch(`/api/eras/${eraId}/playlist`, { method: "POST" });
+      const res = await fetch(`/api/eras/${startDate}/playlist`, { method: "POST" });
       const body = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
       if (res.ok && body.url) setSaved({ url: body.url, stale: false });
       else setError(body.error ?? "Couldn't make the playlist. Try again.");

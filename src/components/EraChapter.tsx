@@ -73,7 +73,7 @@ export function EraChapter({ era, maxWeekPlays, timeZone }: { era: StoryEra; max
             />
           </div>
 
-          {era.tracks.length ? <PlaylistButton eraId={era.id} initial={era.playlist} /> : null}
+          {era.tracks.length ? <PlaylistButton startDate={era.startDate} initial={era.playlist} /> : null}
 
           <WeeklyChart weeks={era.weeks} max={maxWeekPlays} />
 

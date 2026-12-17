@@ -40,8 +40,8 @@ export async function loadPlaylistContents(eras: EraRow[]): Promise<Map<number, 
  * same playlist and link, with the songs, name and description replaced. Null if the era
  * doesn't exist.
  */
-export async function saveEraPlaylist(eraId: number): Promise<EraPlaylist | null> {
-  const [era] = await db.select().from(schema.eras).where(eq(schema.eras.id, eraId));
+export async function saveEraPlaylist(startDate: string): Promise<EraPlaylist | null> {
+  const [era] = await db.select().from(schema.eras).where(eq(schema.eras.startDate, startDate));
   if (!era) return null;
 
   const [saved] = await db.select().from(schema.eraPlaylists).where(eq(schema.eraPlaylists.startDate, era.startDate));
