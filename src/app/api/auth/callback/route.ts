@@ -46,5 +46,6 @@ export async function GET(request: Request) {
     });
 
   await startSession(me.id);
-  return Response.redirect(new URL("/", request.url));
+  // Relative, so it stays on the host you're on (request.url says localhost in dev).
+  return new Response(null, { status: 303, headers: { Location: "/" } });
 }

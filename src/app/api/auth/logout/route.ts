@@ -1,11 +1,11 @@
 import { endSession } from "@/lib/auth";
+import { isSameOrigin } from "@/lib/same-origin";
 
 export async function POST(request: Request) {
-  // Only accept sign-outs started from this site. Browsers set Origin themselves and pages
-  // can't change it, so a form on another site can't sign you out (CSRF).
-  const origin = request.headers.get("origin");
-  if (origin !== new URL(request.url).origin) return new Response("Forbidden", { status: 403 });
+  // Only accept sign-outs started from this site, so a form elsewhere can't sign you out.
+  if (!isSameOrigin(request)) return new Response("Forbidden", { status: 403 });
 
   await endSession();
-  return Response.redirect(new URL("/", request.url), 303);
+  // Relative, so it stays on the host you're on (request.url says localhost in dev).
+  return new Response(null, { status: 303, headers: { Location: "/" } });
 }
