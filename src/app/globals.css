@@ -41,6 +41,14 @@ body {
   color: #000;
 }
 
+/* Display type is set tighter than its glyphs, so per-line selection boxes overlap and the
+   lower line's box paints over the one above. Tint the text instead of boxing it. */
+.display::selection,
+.display ::selection {
+  background: transparent;
+  color: var(--accent);
+}
+
 .story {
   background: var(--bg);
   color: var(--ink);
