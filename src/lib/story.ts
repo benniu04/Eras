@@ -29,6 +29,7 @@ export type StoryEra = {
   } | null;
   discoveries: { artistName: string; playedAt: string; ledToEraId: number; ledToLabel: string }[];
   sharedWithNext: string[]; // artist names in this era's and the next era's top lists
+  playlist: { url: string; stale: boolean } | null; // saved Spotify playlist; stale if the era changed since
 };
 
 export type Story = { eras: StoryEra[]; totalPlays: number; firstPlayAt: string | null; maxWeekPlays: number };
@@ -50,7 +51,7 @@ export async function loadStory(): Promise<Story> {
   const trackIds = [...new Set(rows.flatMap((r) => r.topTracks.slice(0, 5).map((t) => t.id)))];
   const firstPlayIds = rows.map((r) => r.firstPlayId).filter((x): x is number => x != null);
 
-  const [artists, tracks, covers, firsts, discoveries] = await Promise.all([
+  const [artists, tracks, covers, firsts, discoveries, playlists] = await Promise.all([
     db.select({ id: schema.artists.id, name: schema.artists.name }).from(schema.artists).where(inArray(schema.artists.id, artistIds)),
     trackIds.length
       ? db
@@ -94,10 +95,15 @@ export async function loadStory(): Promise<Story> {
       join ${schema.artists} ar on ar.id = d.artist_id
       order by p.played_at
     `),
+    db
+      .select({ startDate: schema.eraPlaylists.startDate, featuresHash: schema.eraPlaylists.featuresHash, url: schema.eraPlaylists.url })
+      .from(schema.eraPlaylists)
+      .where(inArray(schema.eraPlaylists.startDate, rows.map((r) => r.startDate))),
   ]);
 
   const artistName = new Map(artists.map((a) => [a.id, a.name]));
   const trackById = new Map(tracks.map((t) => [t.id, t]));
+  const playlistByStart = new Map(playlists.map((p) => [p.startDate, p]));
   const firstById = new Map(firsts.rows.map((f) => [f.play_id, f]));
   const coversByEra = new Map<number, StoryEra["covers"]>();
   for (const c of covers.rows) {
@@ -151,6 +157,10 @@ export async function loadStory(): Promise<Story> {
           ledToLabel: labelById.get(d.era_id) ?? "",
         })),
       sharedWithNext: named.filter((a) => nextIds.has(a.id)).map((a) => a.name),
+      playlist: (() => {
+        const p = playlistByStart.get(r.startDate);
+        return p ? { url: p.url, stale: p.featuresHash !== r.featuresHash } : null;
+      })(),
     };
   });
 

@@ -8,6 +8,20 @@
       "when": 1797296607883,
       "tag": "0000_legal_sphinx",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797462590119,
+      "tag": "0001_demonic_luminals",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797466741444,
+      "tag": "0002_wealthy_moonstone",
+      "breakpoints": true
     }
   ]
 }

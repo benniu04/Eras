@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { vinyl } from "@/lib/color";
 import { dateTime, localYmd, longDate } from "@/lib/format";
 import type { StoryEra } from "@/lib/story";
+import { PlaylistButton } from "./PlaylistButton";
 import { Record } from "./Record";
 import { WeeklyChart } from "./WeeklyChart";
 
@@ -71,6 +72,8 @@ export function EraChapter({ era, maxWeekPlays, timeZone }: { era: StoryEra; max
               items={era.tracks.map((t) => ({ key: t.id, name: t.name, sub: t.artist, plays: t.plays }))}
             />
           </div>
+
+          {era.tracks.length ? <PlaylistButton eraId={era.id} initial={era.playlist} /> : null}
 
           <WeeklyChart weeks={era.weeks} max={maxWeekPlays} />
 

@@ -11,6 +11,7 @@ export const SCOPES = [
   "user-read-email",
   "user-read-private",
   "user-modify-playback-state",
+  "playlist-modify-private",
 ].join(" ");
 
 function env(name: string): string {
@@ -86,6 +87,40 @@ export async function spotifyGet<T>(path: string, token?: string): Promise<T> {
   }
   throw new Error(`Spotify GET ${path}: too many retries`);
 }
+
+/** Thrown for a failed Spotify request, so callers can react to the status (e.g. 403). */
+export class SpotifyError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
+/** Sends a JSON body to the Spotify Web API with retry on 429. Some endpoints reply with no body. */
+async function spotifySend<T>(method: "POST" | "PUT", path: string, body: unknown, token?: string): Promise<T> {
+  const accessToken = token ?? (await getAccessToken());
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const res = await fetch(`${API}${path}`, {
+      method,
+      headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (res.status === 429) {
+      const wait = Number(res.headers.get("Retry-After") ?? "2");
+      await new Promise((r) => setTimeout(r, (wait + 1) * 1000));
+      continue;
+    }
+    if (!res.ok) throw new SpotifyError(`Spotify ${method} ${path} failed ${res.status}: ${await res.text()}`, res.status);
+    const text = await res.text();
+    return (text ? JSON.parse(text) : undefined) as T;
+  }
+  throw new Error(`Spotify ${method} ${path}: too many retries`);
+}
+
+export const spotifyPost = <T>(path: string, body: unknown, token?: string) => spotifySend<T>("POST", path, body, token);
+export const spotifyPut = <T>(path: string, body: unknown, token?: string) => spotifySend<T>("PUT", path, body, token);
 
 // --- Minimal Spotify object types ---
 export type SpotifyImage = { url: string; width: number | null; height: number | null };
