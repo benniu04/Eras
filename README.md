@@ -78,13 +78,21 @@ Open http://127.0.0.1:3000 and sign in with Spotify. This saves the refresh toke
 Without an import, Eras only knows about plays from when polling started. To include your full history:
 
 1. Request **Extended streaming history** on Spotify's [Privacy page](https://www.spotify.com/account/privacy/). It can take a few weeks to arrive.
-2. Unzip it and run:
+2. Unzip it and check what an import would do. This writes nothing and doesn't call Spotify:
+
+   ```bash
+   pnpm import:export ~/Downloads/"Spotify Extended Streaming History" --dry-run
+   ```
+
+   Plays the poller already saved are matched by track and time (within 10 seconds). If the dry run lists many polled plays that matched nothing, find out why before importing: they may be counted twice.
+
+   Then import:
 
    ```bash
    pnpm import:export ~/Downloads/"Spotify Extended Streaming History"
    ```
 
-   The import is safe to run more than once: plays already saved are skipped.
+   The import is safe to run more than once: plays already saved, by an import or by the poller, are skipped.
 
 3. Build your eras:
 
@@ -126,7 +134,7 @@ curl -X POST -H "Authorization: Bearer $CRON_SECRET" https://<your-domain>/api/e
 | `pnpm lint` | ESLint |
 | `pnpm db:generate` | Generate a migration after changing `src/db/schema.ts` |
 | `pnpm db:migrate` | Apply migrations |
-| `pnpm import:export <folder>` | Import a Spotify extended streaming history export |
+| `pnpm import:export <folder> [--dry-run]` | Import a Spotify extended streaming history export, or preview the import |
 | `pnpm eras:rebuild [--no-narrate]` | Recompute eras, colors and titles locally |
 
 ## Project layout
