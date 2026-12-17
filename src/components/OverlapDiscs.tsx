@@ -20,16 +20,12 @@ export function discDistance(share: number): number {
   return (lo + hi) / 2;
 }
 
-type Disc = { theme: Theme; label: string };
+type Disc = { theme: Theme };
 
-/**
- * Now and a year ago as two records, overlapping by exactly the share of listening they
- * have in common. With nothing from a year ago, its disc is an empty outline.
- */
-export function OverlapDiscs({ now, then, similarity }: { now: Disc; then: Disc | null; similarity: number | null }) {
+/** Now and a year ago as two records, overlapping by exactly the share of listening they have in common. */
+export function OverlapDiscs({ now, then, overlap }: { now: Disc; then: Disc; overlap: number }) {
   const r = 100;
-  const d = similarity == null ? 1.7 : discDistance(similarity);
-  const gap = d * r;
+  const gap = discDistance(overlap) * r;
   const width = 2 * r + gap + 8;
   const left = 4 + r;
   const right = left + gap;
@@ -40,28 +36,27 @@ export function OverlapDiscs({ now, then, similarity }: { now: Disc; then: Disc 
     ));
 
   return (
-    <svg viewBox={`0 0 ${width} ${2 * r + 8}`} className="h-auto w-full max-w-[520px]" role="img" aria-label={
-      similarity == null
-        ? "Nothing from a year ago to overlap with yet."
-        : `Two records overlapping by ${Math.round(similarity * 100)}%, the share of listening now and a year ago have in common.`
-    }>
-      {then ? (
-        <g>
-          <circle cx={left} cy={r + 4} r={r - 0.5} fill={vinyl(then.theme)} stroke="#fff" strokeOpacity={0.16} />
-          {groove(left)}
-          <circle cx={left} cy={r + 4} r={r * 0.3} fill="#8c8c8c" />
-          <circle cx={left} cy={r + 4} r={r * 0.04} fill={then.theme.bg} />
-        </g>
-      ) : (
-        <circle cx={left} cy={r + 4} r={r - 1} fill="none" stroke="currentColor" strokeOpacity={0.3} strokeWidth={1} strokeDasharray="4 6" />
-      )}
+    <svg
+      viewBox={`0 0 ${width} ${2 * r + 8}`}
+      className="h-auto w-full"
+      // One scale whatever the overlap: closer records make a narrower drawing, not bigger records.
+      style={{ maxWidth: (520 * width) / (4 * r + 8) }}
+      role="img"
+      aria-label={`Two records overlapping by ${Math.round(overlap * 100)}%, the share of listening now and a year ago have in common.`}
+    >
       <g>
-        <circle cx={right} cy={r + 4} r={r - 0.5} fill={vinyl(now.theme)} fillOpacity={then ? 0.92 : 1} stroke="#fff" strokeOpacity={0.16} />
+        <circle cx={left} cy={r + 4} r={r - 0.5} fill={vinyl(then.theme)} stroke="#fff" strokeOpacity={0.16} />
+        {groove(left)}
+        <circle cx={left} cy={r + 4} r={r * 0.3} fill="#8c8c8c" />
+        <circle cx={left} cy={r + 4} r={r * 0.04} fill={then.theme.bg} />
+      </g>
+      <g>
+        <circle cx={right} cy={r + 4} r={r - 0.5} fill={vinyl(now.theme)} fillOpacity={0.92} stroke="#fff" strokeOpacity={0.16} />
         {groove(right)}
         <circle cx={right} cy={r + 4} r={r * 0.3} fill={now.theme.accent} />
         <circle cx={right} cy={r + 4} r={r * 0.04} fill={now.theme.bg} />
       </g>
-      {then && similarity ? (
+      {overlap ? (
         <>
           <clipPath id="year-ago-disc">
             <circle cx={left} cy={r + 4} r={r} />

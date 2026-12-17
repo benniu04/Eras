@@ -7,7 +7,7 @@ It is a single-user app: only the Spotify account you set in `ALLOWED_SPOTIFY_ID
 ## Pages
 
 - **`/`**: the timeline. One chapter per era, with its title, caption, top artists, weekly listening chart, the first song you played from it, and a line on how it gave way to the next.
-- **`/compare`**: your last 8 full weeks next to the same weeks a year ago, including which artists came and went and how your listening hours shifted.
+- **`/compare`**: your last 8 weeks, through today, next to the same stretch a year ago: album covers, top songs and artists, how much of your listening is shared, which artists came and went, and how your listening hours shifted.
 - **`/poster/[year]`**: a printable poster of a year's eras. `/poster` opens the latest year.
 
 Songs play in the browser through the Spotify Web Playback SDK, which needs Spotify Premium. Without it, songs fall back to Spotify's 30-second preview when one exists.

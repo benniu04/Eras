@@ -27,22 +27,25 @@ export function HourChart({ hours, max, caption }: { hours: number[]; max: numbe
         <span>6 pm</span>
       </div>
       <figcaption className="sr-only">{caption}</figcaption>
-      <table className="sr-only">
-        <thead>
-          <tr>
-            <th scope="col">Hour</th>
-            <th scope="col">Plays</th>
-          </tr>
-        </thead>
-        <tbody>
-          {hours.map((n, h) => (
-            <tr key={h}>
-              <td>{hourLabel(h)}</td>
-              <td>{Math.round(n)}</td>
+      {/* sr-only can't shrink a table, so it goes on a wrapper: the rows would lengthen the page. */}
+      <div className="sr-only">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Hour</th>
+              <th scope="col">Plays</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {hours.map((n, h) => (
+              <tr key={h}>
+                <td>{hourLabel(h)}</td>
+                <td>{Math.round(n)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }
