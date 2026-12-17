@@ -61,11 +61,11 @@ export function EraChapter({ era, maxWeekPlays, timeZone }: { era: StoryEra; max
         </h2>
       </header>
 
-      <div className="grid gap-16 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:gap-24">
+      <div className="grid grid-cols-1 gap-16 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:gap-24">
         <div className="flex flex-col gap-14">
           {era.blurb ? <p className="text-soft max-w-[42ch] text-[1.3125rem] leading-[1.5]">{era.blurb}</p> : null}
 
-          <div className="grid gap-10 sm:grid-cols-2 sm:gap-12">
+          <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 sm:gap-12">
             <Ranked label="Most played artists" items={era.artists.map((a) => ({ key: a.id, name: a.name, plays: Math.round(a.plays) }))} />
             <Ranked
               label="Most played songs"

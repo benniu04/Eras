@@ -186,13 +186,13 @@ async function Compare() {
           )}
         </div>
 
-        <div className="grid gap-16 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-16 md:grid-cols-2">
           <Column label="Now" w={c.now} era={nowEra} hoursMax={hoursMax} names={names} />
           <Column label="A year ago" w={c.then} era={thenEra} hoursMax={hoursMax} names={names} />
         </div>
 
         {c.similarity != null ? (
-          <div className="grid gap-12 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-12 sm:grid-cols-3">
             <ArtistList
               title="Still with you (plays then, now)"
               items={c.kept.slice(0, 8).map((k) => ({ name: name(k.id), detail: `${Math.round(k.then)}, ${Math.round(k.now)}` }))}
