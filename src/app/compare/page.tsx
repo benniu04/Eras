@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { SignIn, SiteHeader } from "@/components/Chrome";
 import { CoverGrid } from "@/components/CoverGrid";
-import { HourChart } from "@/components/HourChart";
+import { DayHourGrid } from "@/components/DayHourGrid";
 import { OverlapDiscs } from "@/components/OverlapDiscs";
 import { PageTransition } from "@/components/PageTransition";
 import { ThemeScroller } from "@/components/ThemeScroller";
@@ -36,9 +36,14 @@ async function Gate() {
 
 const themeVars = (t: Theme) => ({ "--bg": t.bg, "--ink": t.ink, "--soft": t.soft, "--accent": t.accent }) as CSSProperties;
 
+/** A window's first date, or your first saved play's if that falls inside it. */
+function rangeStart(w: WindowSummary, firstDay: string | null) {
+  return firstDay && firstDay > w.start && firstDay <= w.end ? firstDay : w.start;
+}
+
 /** The dates a window covers, starting from your first saved play if that falls inside it. */
 function range(w: WindowSummary, firstDay: string | null) {
-  const start = firstDay && firstDay > w.start && firstDay <= w.end ? firstDay : w.start;
+  const start = rangeStart(w, firstDay);
   if (start === w.end) return longDate(start);
   const sameYear = start.slice(0, 4) === w.end.slice(0, 4);
   return `${sameYear ? shortDate(start) : longDate(start)} to ${longDate(w.end)}`;
@@ -143,8 +148,12 @@ function Period({
       <Ranked title="Top songs" items={songs} />
       <Ranked title="Top artists" items={artists} />
       <div className={paired ? undefined : "md:col-span-2"}>
-        <h3 className="text-soft mb-4 text-[0.9375rem]">Plays by time of day</h3>
-        <HourChart hours={w.hours} max={hoursMax} caption={`${label}: plays by hour of day`} />
+        <h3 className="text-soft mb-4 text-[0.9375rem]">Plays by day and time of day</h3>
+        <DayHourGrid
+          days={w.days.filter((d) => d.ymd >= rangeStart(w, firstDay))}
+          max={hoursMax}
+          caption={`${label}: plays by date and hour of day`}
+        />
       </div>
     </section>
   );
@@ -176,7 +185,7 @@ async function Compare() {
   const { comparison: c, names, nowEra, thenEra, firstPlayAt } = await loadComparison();
   const firstDay = firstPlayAt ? localYmd(firstPlayAt, eraTimeZone()) : null;
   const name = (id: string) => names.get(id) ?? "Unknown artist";
-  const hoursMax = Math.max(1, ...c.now.hours, ...c.then.hours);
+  const hoursMax = Math.max(1, ...[...c.now.days, ...c.then.days].flatMap((d) => d.hours));
   const theme = nowEra?.theme ?? DEFAULT_THEME;
   const shift = describeShift(c.hourShift, c.now.centerHour);
   const paired = c.now.plays > 0 && c.then.plays > 0;

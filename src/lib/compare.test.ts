@@ -29,6 +29,17 @@ describe("compareWindows", () => {
     expect(c.now.plays).toBe(2);
   });
 
+  it("splits plays by local date and hour", () => {
+    // 1 am UTC on Dec 16 is 8 pm on Dec 15 in New York.
+    const c = compare([play("2026-12-16T01:00:00Z"), play("2026-12-16T01:30:00Z"), play("2026-12-17T14:00:00Z")]);
+    expect(c.now.days).toHaveLength(56);
+    expect(c.now.days[0].ymd).toBe("2026-10-23");
+    const day = (ymd: string) => c.now.days.find((d) => d.ymd === ymd)!.hours;
+    expect(day("2026-12-15")[20]).toBe(2);
+    expect(day("2026-12-17")[9]).toBe(1);
+    expect(day("2026-12-16").every((n) => n === 0)).toBe(true);
+  });
+
   it("cuts a year ago off at the same moment as now", () => {
     const c = compare([play("2025-12-18T16:59:00Z"), play("2025-12-18T17:01:00Z"), play("2026-12-17T17:01:00Z")]);
     expect([c.now.plays, c.then.plays]).toEqual([0, 1]);

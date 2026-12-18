@@ -19,6 +19,7 @@ export type WindowSummary = {
   songs: SongTotal[]; // most played first; a single and its album cut count as one song
   albums: AlbumTotal[]; // most played first
   hours: number[]; // plays per hour of day
+  days: { ymd: string; hours: number[] }[]; // every date in the window, oldest first, with its plays per hour
   centerHour: number | null; // circular mean of listening time, 0–24; null without a clear center
 };
 
@@ -69,6 +70,7 @@ function summarize(plays: ComparePlay[], start: string, end: string, until: Date
   const songs = new Map<string, SongTotal>();
   const albums = new Map<string, AlbumTotal>();
   const hours = new Array<number>(24).fill(0);
+  const byDay = new Map<string, number[]>();
   let count = 0;
 
   for (const p of plays) {
@@ -77,6 +79,9 @@ function summarize(plays: ComparePlay[], start: string, end: string, until: Date
     if (ymd < start || ymd > end) continue;
     count++;
     hours[hour]++;
+    let day = byDay.get(ymd);
+    if (!day) byDay.set(ymd, (day = new Array<number>(24).fill(0)));
+    day[hour]++;
     for (const id of p.artistIds) artists[id] = (artists[id] ?? 0) + 1 / p.artistIds.length;
 
     const artistId = p.artistIds[0] ?? null;
@@ -94,6 +99,9 @@ function summarize(plays: ComparePlay[], start: string, end: string, until: Date
   const ranked = <T extends { id: string; plays: number }>(m: Map<string, T>) =>
     [...m.values()].sort((a, b) => b.plays - a.plays || a.id.localeCompare(b.id));
 
+  const days: WindowSummary["days"] = [];
+  for (let d = start; d <= end; d = addDays(d, 1)) days.push({ ymd: d, hours: byDay.get(d) ?? new Array<number>(24).fill(0) });
+
   return {
     start,
     end,
@@ -102,6 +110,7 @@ function summarize(plays: ComparePlay[], start: string, end: string, until: Date
     songs: ranked(songs),
     albums: ranked(albums),
     hours,
+    days,
     centerHour: usualHour(hours, count),
   };
 }
