@@ -40,7 +40,9 @@ export type RebuildSummary = BuildResult & { totalPlays: number; cachedNarrative
 /**
  * Recomputes weeks, eras, and discoveries from all plays and replaces the stored ones
  * in one transaction. Narratives are kept (they live in their own table, keyed by
- * features hash), so eras that didn't change keep their titles.
+ * features hash), so eras that didn't change keep their titles. An era whose features
+ * changed (its top artists shifted after new plays, say) keeps the title and colors of
+ * the era that started on the same day until the nightly run writes new ones.
  */
 export async function rebuildEras(now: Date = new Date()): Promise<RebuildSummary> {
   const plays = await loadPlays();
@@ -51,6 +53,16 @@ export async function rebuildEras(now: Date = new Date()): Promise<RebuildSummar
     ? await db.select().from(schema.narratives).where(inArray(schema.narratives.featuresHash, hashes))
     : [];
   const narrativeByHash = new Map(cached.map((n) => [n.featuresHash, n]));
+  const previous = await db
+    .select({
+      startDate: schema.eras.startDate,
+      title: schema.eras.title,
+      blurb: schema.eras.blurb,
+      transition: schema.eras.transition,
+      palette: schema.eras.palette,
+    })
+    .from(schema.eras);
+  const previousByStart = new Map(previous.map((p) => [p.startDate, p]));
 
   await db.transaction(async (tx) => {
     await tx.delete(schema.discoveries);
@@ -75,6 +87,7 @@ export async function rebuildEras(now: Date = new Date()): Promise<RebuildSummar
       .values(
         built.eras.map((e) => {
           const n = narrativeByHash.get(e.featuresHash);
+          const prev = previousByStart.get(e.startDate);
           return {
             startDate: e.startDate,
             endDate: e.endDate,
@@ -83,9 +96,10 @@ export async function rebuildEras(now: Date = new Date()): Promise<RebuildSummar
             features: { ...e.features, ongoing: e.ongoing },
             featuresHash: e.featuresHash,
             firstPlayId: e.firstPlayId,
-            title: n?.title ?? null,
-            blurb: n?.blurb ?? null,
-            transition: n?.transition ?? null,
+            title: n?.title ?? prev?.title ?? null,
+            blurb: n?.blurb ?? prev?.blurb ?? null,
+            transition: n?.transition ?? prev?.transition ?? null,
+            palette: prev?.palette ?? null, // paintEras sets the current one after every rebuild
           };
         }),
       )

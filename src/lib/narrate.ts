@@ -16,7 +16,9 @@ Fields:
 - blurb: one or two sentences, at most 30 words. Name at most two artists.
 - transition: one sentence, at most 18 words, on how this era gave way to the next one. Use an empty string when there is no next era.
 
-Tense: if the era is ongoing, write in the present tense; otherwise the past tense.`;
+Tense: if the era is ongoing, write in the present tense; otherwise the past tense.
+
+Numbers: if the era is ongoing, don't quote play counts or other totals. Its plays keep growing and this text isn't rewritten when they do, so any count goes stale within hours. Rough shares ("about a quarter") and rankings ("your most-played song") are fine.`;
 
 const NarrativeSchema = z.object({
   phrase: z.string(),

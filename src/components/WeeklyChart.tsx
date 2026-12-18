@@ -29,23 +29,26 @@ export function WeeklyChart({ weeks, max }: { weeks: Week[]; max: number }) {
       <figcaption className="text-soft mt-3 text-[0.9375rem]">
         Plays per week. Busiest: week of {shortDate(peak.weekStart)}, <span className="tabular">{peak.plays}</span> plays.
       </figcaption>
-      <table className="sr-only">
-        <caption>Plays per week</caption>
-        <thead>
-          <tr>
-            <th scope="col">Week of</th>
-            <th scope="col">Plays</th>
-          </tr>
-        </thead>
-        <tbody>
-          {weeks.map((w) => (
-            <tr key={w.weekStart}>
-              <td>{shortDate(w.weekStart)}</td>
-              <td>{w.plays}</td>
+      {/* sr-only goes on a wrapper: a table's caption is drawn outside the table's own box, so hiding the table leaves it visible. */}
+      <div className="sr-only">
+        <table>
+          <caption>Plays per week</caption>
+          <thead>
+            <tr>
+              <th scope="col">Week of</th>
+              <th scope="col">Plays</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {weeks.map((w) => (
+              <tr key={w.weekStart}>
+                <td>{shortDate(w.weekStart)}</td>
+                <td>{w.plays}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }
