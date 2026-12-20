@@ -65,6 +65,9 @@ export async function rebuildEras(now: Date = new Date()): Promise<RebuildSummar
   const previousByStart = new Map(previous.map((p) => [p.startDate, p]));
 
   await db.transaction(async (tx) => {
+    // A poll and the nightly run can rebuild at once. Without this, the second one to write
+    // fails on rows the first just inserted. Released when the transaction ends.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('eras.rebuild'))`);
     await tx.delete(schema.discoveries);
     await tx.delete(schema.eras);
     await tx.delete(schema.weeks);

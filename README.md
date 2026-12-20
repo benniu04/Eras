@@ -17,7 +17,7 @@ Songs play in the browser through the Spotify Web Playback SDK, which needs Spot
 1. **Collecting plays.** Spotify's API only returns your last 50 plays, so an external cron service ([cron-job.org](https://cron-job.org)) calls `/api/ingest/poll` every 20 minutes to save new ones. Older history comes from Spotify's "Extended streaming history" export, which you import once (see below). Plays under 30 seconds are skipped.
 2. **Finding eras.** Plays are grouped into weeks, using your time zone (`ERAS_TIMEZONE`). Each week becomes a vector of artist shares. The segmenter keeps a slowly decaying average of the current era's mix and starts a new era when two weeks in a row look different from it. Eras shorter than 3 active weeks merge into their most similar neighbor. The thresholds are in `src/lib/eras/config.ts`.
 3. **Writing and coloring.** New or changed eras get a title, caption and transition line from Claude (`src/lib/narrate.ts`), and colors taken from their album art. Text that was already written is kept unless the era's facts change. If `ANTHROPIC_API_KEY` isn't set, eras get plain template text instead.
-4. **Rebuilding.** Vercel Cron calls `/api/eras/rebuild` every night at 08:00 UTC to redo steps 2 and 3 with the new plays. Each run writes text for at most 20 eras; any left over are written on later runs.
+4. **Rebuilding.** A poll that saves new plays responds first, then redoes step 2 and colors the eras. Vercel Cron also calls `/api/eras/rebuild` every night at 08:00 UTC to redo steps 2 and 3, including the writing. Each run writes text for at most 20 eras; any left over are written on later runs.
 
 ## Stack
 
