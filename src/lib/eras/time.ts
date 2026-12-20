@@ -9,6 +9,7 @@ function formatter(timeZone: string): Intl.DateTimeFormat {
       month: "2-digit",
       day: "2-digit",
       hour: "2-digit",
+      minute: "2-digit",
       hourCycle: "h23",
     });
     formatters.set(timeZone, f);
@@ -16,10 +17,10 @@ function formatter(timeZone: string): Intl.DateTimeFormat {
   return f;
 }
 
-/** Local calendar date and hour of an instant in a timezone. */
-export function localParts(date: Date, timeZone: string): { ymd: string; hour: number } {
+/** Local calendar date and time of an instant in a timezone. */
+export function localParts(date: Date, timeZone: string): { ymd: string; hour: number; minute: number } {
   const parts = Object.fromEntries(formatter(timeZone).formatToParts(date).map((p) => [p.type, p.value]));
-  return { ymd: `${parts.year}-${parts.month}-${parts.day}`, hour: Number(parts.hour) };
+  return { ymd: `${parts.year}-${parts.month}-${parts.day}`, hour: Number(parts.hour), minute: Number(parts.minute) };
 }
 
 /** Monday (YYYY-MM-DD) of the local week containing the instant. */

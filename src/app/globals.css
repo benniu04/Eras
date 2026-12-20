@@ -166,7 +166,20 @@ body {
   animation: spin 1.8s linear infinite;
 }
 
+/* The center label of the week's record turns while its song plays. */
+.week-label {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.week-label[data-playing="true"] {
+  animation: spin 1.8s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .week-label[data-playing="true"] {
+    animation: none;
+  }
   .story,
   .record-disc {
     transition: none;

@@ -30,6 +30,7 @@ export function SignIn() {
 
 const LINKS = [
   { href: "/", label: "Timeline" },
+  { href: "/week", label: "This week" },
   { href: "/compare", label: "Now vs. a year ago" },
   { href: "/poster", label: "Year poster" },
 ] as const;

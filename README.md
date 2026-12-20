@@ -7,6 +7,7 @@ It is a single-user app: only the Spotify account you set in `ALLOWED_SPOTIFY_ID
 ## Pages
 
 - **`/`**: the timeline. One chapter per era, with its title, caption, top artists, weekly listening chart, the first song you played from it, and a line on how it gave way to the next.
+- **`/week`**: your last seven days drawn as a record, one groove per day and the time of day running around it. Point at a play to see it and every other play of that song; click to play it.
 - **`/compare`**: your last 8 weeks, through today, next to the same stretch a year ago: album covers, top songs and artists, how much of your listening is shared, which artists came and went, and how your listening hours shifted.
 - **`/poster/[year]`**: a printable poster of a year's eras. `/poster` opens the latest year.
 
